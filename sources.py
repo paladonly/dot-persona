@@ -1,11 +1,14 @@
 """Optional public reading. Requests are GETs to compile-time URLs only, never prompts or API calls."""
 from html.parser import HTMLParser
-import re,asyncio
+import re,asyncio,ssl
+from paths import ROOT
 import aiohttp
+import certifi
 from brain import SOURCES,source
 from memory import terms,compact
 from vault import timestamp
-ALLOWED=frozenset(source(k) for k in SOURCES)
+from roles import PY_DOCS
+ALLOWED=frozenset(source(k) for k in SOURCES)|frozenset(doc[2] for doc in PY_DOCS.values())
 
 class Article(HTMLParser):
     def __init__(self):
@@ -34,13 +37,19 @@ class Article(HTMLParser):
 
 async def read_public(pairs):
     limit=asyncio.Semaphore(3)
+    # Keep certificate and host validation on, including systems with an incomplete Windows CA store.
+    def trusted_roots():
+        ctx=ssl.create_default_context()
+        ctx.load_verify_locations(cafile=certifi.where())
+        return ctx
+    tls=await asyncio.to_thread(trusted_roots)
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=13,connect=6),
-              trust_env=False,cookie_jar=aiohttp.DummyCookieJar(),headers={'User-Agent':'DotPersona/0.9 source review'}) as client:
+              trust_env=False,cookie_jar=aiohttp.DummyCookieJar(),headers={'User-Agent':'DotPersona/0.10 source review'}) as client:
         async def fetch(title,url):
             if url not in ALLOWED:raise ValueError('Неизвестный адрес')
             row=dict(topic=title,url=url,title='',excerpt='',time=timestamp(),ok=False)
             try:
-                async with limit,client.get(url,allow_redirects=False) as response:
+                async with limit,client.get(url,allow_redirects=False,ssl=tls) as response:
                     if response.status!=200 or response.content_type!='text/html':return row
                     data=bytearray()
                     async for block in response.content.iter_chunked(16384):

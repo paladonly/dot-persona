@@ -83,7 +83,7 @@ function bind(){
    let u=new URL(url);
    if(u.origin===origin&&u.pathname==='/capture.html'&&/^#[a-zA-Z0-9_-]+$/.test(u.hash)){
      if(!isTesting)await shell.openExternal(u.href);
-   }else if(u.protocol==='https:'&&!u.port&&/^(?:(?:[a-z0-9-]+\.)*(?:1c\.ru|1c-dn\.com|postgresql\.org|rabbitmq\.com|redis\.io)|learn\.microsoft\.com|docs\.aws\.amazon\.com|developer\.mozilla\.org|kafka\.apache\.org|help\.openai\.com|platform\.openai\.com|developers\.openai\.com)$/.test(u.hostname)&&!u.username&&!u.password){
+   }else if(u.protocol==='https:'&&!u.port&&/^(?:(?:[a-z0-9-]+\.)*(?:1c\.ru|1c-dn\.com|postgresql\.org|rabbitmq\.com|redis\.io)|docs\.python\.org|docs\.djangoproject\.com|fastapi\.tiangolo\.com|learn\.microsoft\.com|docs\.aws\.amazon\.com|developer\.mozilla\.org|kafka\.apache\.org|help\.openai\.com|platform\.openai\.com|developers\.openai\.com)$/.test(u.hostname)&&!u.username&&!u.password){
      if(!isTesting)await shell.openExternal(u.href);
    }else throw Error('Адрес вне списка разрешённых источников.');
  }));

@@ -223,6 +223,9 @@ dialog::backdrop{background:#1e1b354d;backdrop-filter:blur(3px)}
 .dialogbody h2{overflow-wrap:anywhere}
 .profiles{display:grid;gap:5px;max-height:52vh;overflow:auto}
 .profiles>button{gap:12px}
+.sampleRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.sampleRow button.secondary{padding:7px 13px;font-size:12px}
+.demo-list{min-width:0;max-width:100%;text-overflow:ellipsis}
 .toast,.return{position:fixed;z-index:10;bottom:22px;border-radius:12px;padding:13px 16px;box-shadow:0 5px 22px #20263626;background:#222839;color:white;font-size:13px;font-weight:580;display:flex;align-items:center;gap:10px}
 .toast{left:50%;transform:translateX(-50%);max-width:560px;user-select:text;overflow-wrap:anywhere}
 .toast.error{background:#862b39}

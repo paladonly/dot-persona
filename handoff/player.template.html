@@ -80,6 +80,9 @@ td:first-child,th:first-child{text-align:left}
 @media (max-width:860px){.grid{gap:14px;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr)}.panel{padding:15px}.q{gap:10px;padding:11px}.q .words{font-size:15px}.q .mark{width:33px;height:33px}.q .label small{font-size:12px}.logo small{display:none}}
 @media (max-width:700px){.grid{display:flex;flex-direction:column;align-items:stretch}aside{position:static}.tags{display:grid;grid-template-columns:1fr 1fr}.tags button{padding:9px 4px;font-size:13px}.chip{font-size:11px}.logo{font-size:16px;gap:7px}.logo svg{width:31px;height:31px}.intro{font-size:14px}header{margin-bottom:20px}main{padding-top:16px}.q .words{font-size:14px}}
 @media (max-height:720px){aside{position:static}}
+.picker{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;color:var(--muted)}
+.picker select{font:600 14px "Segoe UI",sans-serif;border:1px solid #cbc2ef;border-radius:10px;padding:9px 13px;color:#5138af;background:#fff;cursor:pointer}
+@media (max-width:560px){header{flex-wrap:wrap;gap:12px}.picker{width:100%;justify-content:space-between}.picker select{flex-grow:1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -87,7 +90,11 @@ td:first-child,th:first-child{text-align:left}
 <main>
 <header>
 <div class="logo"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" aria-hidden="true"><path d="M9 18v4m5.5-9v14M20 8v24m5.5-18v12M31 17v6"/></svg>Dot Persona<small>Проверка GPT-Live</small></div>
-<span class="chip">Локальная вкладка</span>
+<label class="picker">Сценарий <select id="track" aria-label="Сценарий">
+<option value="python">Python · Пульс</option>
+<option value="1c">1С · Вектор</option>
+<option value="open">Продукт · Волна</option>
+</select></label>
 </header>
 <h1>Вопросы для Live</h1>
 <p class="intro">В Dot Persona подключите эту вкладку со звуком. Дождитесь статуса «Слушаю» и нажмите на вопрос. Перед следующей репликой дайте ассистенту закончить ответ.</p>
@@ -97,7 +104,7 @@ td:first-child,th:first-child{text-align:left}
 <button data-run="B" aria-pressed="false">B · С памятью</button>
 <button data-run="X" aria-pressed="false">Дополнительно</button>
 </nav>
-<div class="note"><b id="setting"></b> Здесь вы выбираете только метку замеров. Память и таймер задайте в приложении.</div>
+<div class="note"><b id="setting"></b> Здесь вы выбираете только метку замеров. Профиль, память и таймер задайте в приложении.</div>
 <div class="grid">
 <section>
 <div class="panel">
@@ -131,7 +138,8 @@ td:first-child,th:first-child{text-align:left}
 <script>
 
 "use strict";
-const clips=__CLIPS__;
+const suites=__CLIPS__;
+let track='python',clips=suites[track];
 const $=id=>document.getElementById(id);
 const common=['T1','P1','P2','T2','T3','T4','T5','P3','N1'];
 const sessions={
@@ -144,7 +152,7 @@ const records=[],buttons={},marks={voice:'voice_ms',text:'text_ms',zero:'silence
 let run='S0',current=null,frame=0;
 const fmt=ms=>ms===null?'—':String(ms).replace('-','−');
 function completed(id){
-  return records.some(r=>r.run===run&&r.id===id&&r.playback==='ended');
+  return records.some(r=>r.track===track&&r.run===run&&r.id===id&&r.playback==='ended');
 }
 function list(){
   const cfg=sessions[run],next=cfg.ids.find(id=>!completed(id));
@@ -172,7 +180,7 @@ function journal(){
   $('journal').innerHTML='<table><thead><tr><th>Попытка</th><th>Голос</th><th>Текст</th></tr></thead><tbody>'+
     records.slice().reverse().map((r,i)=>{
       const result=r.playback==='stopped'?'прервано':r.playback==='playing'?'вопрос':r.playback==='error'?'ошибка':r.silence_5s?'тишина':'';
-      return '<tr><td>'+(records.length-i)+' · '+r.run+' / '+r.id+'</td>'+(result?'<td colspan="2">'+result+'</td>':'<td>'+fmt(r.voice_ms)+'</td><td>'+fmt(r.text_ms)+'</td>')+'</tr>';
+      return '<tr><td>'+({python:'Py',open:'PM','1c':'1С'}[r.track])+' · '+r.run+' / '+r.id+'</td>'+(result?'<td colspan="2">'+result+'</td>':'<td>'+fmt(r.voice_ms)+'</td><td>'+fmt(r.text_ms)+'</td>')+'</tr>';
     }).join('')+'</tbody></table>';
 }
 function update(){
@@ -214,7 +222,7 @@ function play(clip){
   if(current?.playing&&current.clip.id===clip.id){stop();return;}
   stop();
   const audio=new Audio('data:audio/wav;base64,'+clip.sound);
-  const row={run,id:clip.id,playback:'playing',voice_ms:null,text_ms:null,silence_5s:false};
+  const row={track,run,id:clip.id,playback:'playing',voice_ms:null,text_ms:null,silence_5s:false};
   const c=current={audio,clip,row,playing:true,end:null,quiet:false};
   records.push(row);
   $('active').textContent=run+' / '+clip.id+' · Замер';
@@ -262,13 +270,21 @@ function mark(id){
   else c.row[marks[id]]=Math.round(c.playing?c.audio.currentTime*1000-c.clip.last:performance.now()-c.end);
   update();
 }
-for(const clip of clips){
+function populate(){
+ $('questions').replaceChildren();
+ for(const clip of clips){
   const node=document.createElement('button');
   node.className='q';node.dataset.id=clip.id;
   node.innerHTML='<span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></span><span><span class="label"><b>'+clip.id+'</b>'+clip.topic+'<small>'+(clip.duration/1000).toFixed(1).replace('.',',')+' с</small></span><span class="words"></span></span>';
   node.querySelector('.words').textContent=clip.q;
   node.onclick=()=>play(clip);buttons[clip.id]=node;$('questions').append(node);
 }
+ }
+populate();
+$('track').onchange=()=>{
+  stop();current=null;track=$('track').value;clips=suites[track];
+  populate();setRun('S0');
+};
 for(const b of document.querySelectorAll('[data-run]'))b.onclick=()=>setRun(b.dataset.run);
 for(const id of Object.keys(marks))$(id).onclick=()=>mark(id);
 $('stop').onclick=stop;
@@ -282,7 +298,7 @@ document.addEventListener('keydown',e=>{
   else if(['1','2','0'].includes(e.key))mark({'1':'voice','2':'text','0':'zero'}[e.key]);
 });
 $('save').onclick=()=>{
-  const payload={schema:'dot-persona-qa/1',measurement:'manual_reaction_ms_from_estimated_question_end',attempts:records};
+  const payload={schema:'dot-persona-qa/2',measurement:'manual_reaction_ms_from_estimated_question_end',attempts:records};
   const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='GPT_LIVE_TIMINGS.json';
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);

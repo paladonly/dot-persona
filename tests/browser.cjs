@@ -16,7 +16,7 @@ const request=async (op,m={})=>{
 };
 const start=async()=>{
  const {profiles}=await request('list');
- const meeting=await request('begin',{mode:'local',id:profiles[0].id,consent:true});
+ const meeting=await request('begin',{mode:'local',id:profiles.find(p=>p.name==='Пример · 1С').id,consent:true});
  const source='DotPersona Synthetic Conference 5H92';
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
    ignoreDefaultArgs:['--mute-audio'],args:['--disable-background-networking','--autoplay-policy=no-user-gesture-required','--auto-select-tab-capture-source-by-title='+source,'--enable-usermedia-screen-capturing','--disable-audio-output']});

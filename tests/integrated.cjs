@@ -81,6 +81,9 @@ async function run(){
    await app.goto(base+'/');
    await app.evaluate(mode=>window.receiveOnly=mode,process.argv.includes('--receive-only'));
    await app.locator('[data-testid="demo"]:enabled').waitFor();
+   await app.getByTestId('profiles').click();
+   await app.locator('.profiles button').filter({hasText:'Пример · 1С'}).click();
+   await app.locator('.profile').filter({hasText:'Пример · 1С'}).waitFor();
    await app.getByTestId('online').click();await app.getByTestId('connect').click();
    await app.locator('dialog').waitFor();
    assert(await app.getByTestId('start-capture').isDisabled());

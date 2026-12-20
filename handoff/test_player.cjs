@@ -25,10 +25,18 @@ async function run(){
    tab.setDefaultTimeout(11000);
    await tab.goto(file);
    assert.equal(await tab.title(),title);
+   const instructions=fs.readFileSync(path.resolve(__dirname,'ASTRA_GPT_LIVE.md'),'utf8');
+   const prompts=await tab.evaluate(()=>Object.values(suites).map(rows=>rows.map(({id,q})=>[id,q])));
+   assert.equal(prompts.length,3);
+   for(const rows of prompts){
+     assert.deepEqual(rows.map(([id])=>id),['S0','T1','P1','P2','T2','T3','T4','T5','P3','N1','D1','X1','X2']);
+     for(const [id,q] of rows)assert.ok(instructions.includes(q),'Missing handoff prompt '+id);
+   }
    assert.equal(await tab.locator('.q').count(),13);
    assert.equal(await tab.locator('.q:visible').count(),1);
    await tab.evaluate(async()=>{
-     for(const c of clips){
+     if(Object.values(suites).flat().length!==39)throw Error("Expected three suites");
+     for(const c of Object.values(suites).flat()){
        const a=new Audio('data:audio/wav;base64,'+c.sound);
        await new Promise((ok,fail)=>{a.onloadedmetadata=ok;a.onerror=()=>fail(new Error(c.id));});
        if(Math.abs(a.duration*1000-c.duration)>1||c.last>c.duration||c.last<800)throw Error(c.id+' duration');
@@ -83,6 +91,13 @@ async function run(){
    await tab.click('[data-id="P1"]');await tab.waitForFunction(()=>current.audio.currentTime>.1);
    await tab.click('[data-run=X]');
    assert.equal(await tab.locator('.q:visible').count(),6);
+   for(const [profile,name] of [['1c','1С'],['open','регистрации'],['python','Python']]){
+     await tab.selectOption('#track',profile);
+     assert.equal(await tab.locator('.q:visible').count(),1);
+     assert.ok((await tab.textContent('[data-id=S0]')).includes(name));
+     await tab.click('[data-run=A]');
+     assert.deepEqual(await tab.locator('.q:visible').evaluateAll(nodes=>nodes.map(el=>el.dataset.id)),series);
+   }
    for(const width of [360,450,720,900,1280]){
      await tab.setViewportSize({width,height:780});
      assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout '+width);
@@ -92,12 +107,13 @@ async function run(){
    assert.equal(download.suggestedFilename(),'GPT_LIVE_TIMINGS.json');
    const report=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
    assert.deepEqual(report.attempts.map(r=>[r.run,r.id,r.playback]),[['S0','S0','ended'],['A','T1','stopped'],['A','N1','ended'],['B','P1','stopped']]);
+   assert.ok(report.attempts.every(r=>r.track==='python'));
    const first=report.attempts[0];
    assert.ok(first.voice_ms>100&&first.voice_ms<1800&&first.text_ms>=first.voice_ms);
    assert.ok(report.attempts[2].silence_5s);
-   assert.deepEqual(Object.keys(first).sort(),['id','playback','run','silence_5s','text_ms','voice_ms']);
+   assert.deepEqual(Object.keys(first).sort(),['id','playback','run','silence_5s','text_ms','track','voice_ms']);
    assert.deepEqual(errors,[]);
-   console.log('OK: 13 clips decoded, browser captured audio, manual marks, stop, N1, A/B order, responsive layout, JSON, no remote requests');
+   console.log('OK: 3 profiles, 39 clips decoded, browser captured audio, manual marks, stop, N1, A/B order, responsive layout, JSON, no remote requests');
  } finally{await browser.close();}
 }
 run().catch(e=>{console.error(e.message.slice(0,800));process.exitCode=1;});

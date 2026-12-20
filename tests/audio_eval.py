@@ -15,6 +15,7 @@ async def run():
     st,close=await server.create(True)
     try:
         await st.ready.wait()
+        await st.platform_library()
         print('Startup seconds',round(time.monotonic()-t0,2),'ASR',st.asr.name,'1C',st.docs,flush=True)
         persona=demo_profile()
         practice=Practice(Recall(persona),st.semantic)

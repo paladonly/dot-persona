@@ -26,6 +26,10 @@ module.exports=async function smoke(win,getOverlay,root,app){
  };
  try{
    await wait(test('demo')+' && !'+test('demo')+'.disabled',55000);
+   await click('profiles');
+   await wait('Array.from(document.querySelectorAll(".profiles button")).some(b=>b.innerText.includes("Пример · 1С"))');
+   await run('Array.from(document.querySelectorAll(".profiles button")).find(b=>b.innerText.includes("Пример · 1С")).click()');
+   await wait('document.querySelector(".profile").innerText.includes("Пример · 1С")');
    console.log('ready');await shot('01-call');
    win.setSize(928,633);await shot('02-small');win.setSize(1300,875);
    await click('nav-persona');await shot('03-profile');
@@ -83,7 +87,7 @@ module.exports=async function smoke(win,getOverlay,root,app){
    await click('nav-history');
    await wait('document.body.innerText.includes("Пока нет сохранённых")');
    await click('profiles');await wait('document.querySelector(".profiles")');
-   await run('Array.from(document.querySelectorAll(".profiles button")).find(b=>b.innerText.includes("Пример")).click()');
+   await run('Array.from(document.querySelectorAll(".profiles button")).find(b=>b.innerText.includes("Пример · 1С")).click()');
    await wait('document.querySelector(".historylist")');
    if(issues.length)throw Error(issues.join(','));
    console.log('OK: desktop, overlay, demo, controls, prep, history, consent, live key gate, local draft, form save, resume import, profile isolation');

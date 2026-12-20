@@ -1,9 +1,11 @@
 export type FileData={name:string;text:string;bio:boolean}
-export type Profile={id?:string;name:string;role:string;bio:string;instructions:string;style:string;meeting:string;files:FileData[];updated?:string}
+export type Pack='open'|'python'|'1c'
+export const packNames:Record<Pack,string>={open:'Свой профиль',python:'Python','1c':'1С'}
+export type Profile={id?:string;name:string;role:string;bio:string;instructions:string;style:string;meeting:string;files:FileData[];updated?:string;library?:Pack|'auto';publicTopic?:string}
 export type Row={id:string;name:string;role:string;updated:string;owner:string;duration:number;title:string;mode:string}
 export type Prep={updated:string;depth:string;mode:string;docs:Record<string,string>;topics:string[];sources:string[];rounds:any[];done:boolean}
 export type Job={id:string;stage:string;percent:number;error?:boolean}
-export type Status={ready:boolean;voice:boolean;platform:string;docs:number;asr:string;llm:boolean;search:boolean;cloud:boolean;topics:number;demo:string[];job?:Job}
+export type Status={ready:boolean;voice:boolean;platform:string;docs:number;asr:string;llm:boolean;search:boolean;cloud:boolean;topics:number;job?:Job}
 export type Tip={title:string;cue:string;points:string[];links:{title:string;url:string}[];docs:{title:string;summary:string;syntax:string}[];kind:string}
 export type Speaker='guest'|'me'|'assistant'|'note'
 export type Line={who:Speaker;text:string;time:string;tip?:Tip;ms?:number;turn?:number;draft?:boolean;start?:number;end?:number}
@@ -13,7 +15,7 @@ export type Preferences={volume:number;speed:number;voice:number;mute:boolean;de
 export const defaults:Preferences={volume:.66,speed:1.28,voice:0,mute:false,delay:.39,recall:true,expert:false,web:false,minutes:15,keys:true,interrupt:true,device:'',draftVoice:false,eagerness:'medium',pace:'fast'}
 export type Meter=[number,number,number]
 export type View={stage:Stage;mode:Mode;lines:Line[];thinking:boolean;seconds:number;meters:Meter;prefs:Preferences;name:string;error:string}
-export const blank=():Profile=>({name:'',role:'Ведущий разработчик 1С',bio:'',instructions:'',style:'Коротко, от первого лица, на русском языке.',meeting:'',files:[]})
+export const blank=():Profile=>({name:'',role:'',bio:'',instructions:'',style:'Коротко, от первого лица, на русском языке.',meeting:'',files:[],library:'auto',publicTopic:''})
 export function clock(n:number){return [Math.floor(n/3600), Math.floor(n%3600/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')}
 export function now(){return new Date().toLocaleTimeString('ru-RU',{hour12:false})}
 export function date(t:string){return new Date(t).toLocaleString('ru-RU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}

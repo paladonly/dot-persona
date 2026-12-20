@@ -13,6 +13,7 @@ from memory import Recall,prior_statements,changed
 from engine import LocalModel
 from local import Practice
 from reading import Reading
+from roles import sample_profile,sample_questions,scope,research_subject
 import live, reference
 
 S = web.AppKey("persona",object)
@@ -38,6 +39,7 @@ class App:
         self.model=LocalModel()
         self.asr=None;self.speaker=Speaker();self.voices=False
         self.semantic=None;self.initialized=False
+        self.platform_job=None
         self.lock=asyncio.Lock()
         self.channels=set()
         self.job=None;self.progress=None;self.active=None
@@ -52,10 +54,6 @@ class App:
                 self.speaker.wave("Проверка")
                 self.voices=True
             except Exception:logging.warning('SAPI unavailable')
-            try:self.platform,self.docs=reference.index()
-            except Exception as e:logging.warning('1C index %s',type(e).__name__)
-            try:self.semantic=Semantic()
-            except Exception as e:logging.warning('Retrieval %s',type(e).__name__)
             try:
                 self.asr=Recognizer()
                 self.asr.decode(np.zeros(8000,dtype=np.float32))
@@ -67,10 +65,21 @@ class App:
         self.ready.set()
         await self.broadcast('status',**self.status())
 
+    def platform_library(self):
+        """Only opening a 1C profile may trigger local platform indexing. Never block WebRTC."""
+        async def initialize():
+            try:self.platform,self.docs=await asyncio.to_thread(reference.index)
+            except Exception as e:logging.warning('1C index %s',type(e).__name__)
+            try:self.semantic=await asyncio.to_thread(Semantic)
+            except Exception as e:logging.warning('Retrieval %s',type(e).__name__)
+            await self.broadcast('status',**self.status())
+        if self.platform_job is None:self.platform_job=asyncio.create_task(initialize())
+        return self.platform_job
+
     def status(self):
         return dict(ready=self.initialized,voice=self.voices,platform=self.platform,docs=self.docs,
                  asr=self.asr.name if self.asr else '',llm=self.model.available,search=bool(self.semantic),
-                 cloud=bool(self.key),topics=len(CARDS),demo=DEMO,job=self.progress)
+                 cloud=bool(self.key),topics=len(CARDS),job=self.progress)
 
     async def broadcast(self,kind,**props):
         for ws in list(self.channels):
@@ -98,6 +107,7 @@ class App:
             raise ValueError('Для GPT-Live нужны ключ и разрешение сеанса')
         if m.get('mode') not in ('local','live','demo'):raise ValueError('Нет такого режима')
         if m.get('mode')!='demo' and not m.get('consent'):raise ValueError('Требуется согласие участников')
+        if scope(profile)=='1c' and m['mode']!='live':await asyncio.shield(self.platform_library())
         self.active=Meeting(self,profile,m)
         return {'id':self.active.id,'pair':self.active.pair}
 
@@ -144,8 +154,8 @@ class Meeting:
         try:self.library=Reading(p,self.prepared,self.recall)
         except Exception:self.library=None
         self.notes_task=None
-        self.practice=Practice(self.memory,st.semantic,examples=False)
-        self.samples=Practice(self.memory,st.semantic,examples=True) if self.demo else None
+        self.practice=Practice(self.memory,st.semantic,examples=False,profile=p)
+        self.samples=Practice(self.memory,st.semantic,examples=True,profile=p) if self.demo else None
         self.pause=min(1.0,max(.26,float(m.get('pause',.4))))
         self.channels={}
         self.jobs=set();self.speak=None;self.turn=0
@@ -263,7 +273,10 @@ class Meeting:
         try:
             # A fresh generation sees the actual question and role, never pre-written replies.
             msg=dict(question=ans['question'],prior=ans.get('prior',''),docs=ans.get('docs',[]))
-            async for delta in self.st.model.generate(msg,self.p['role'][:100]):
+            context=self.p['role'][:160]
+            if self.recall:context+=' · '+self.p['meeting'][:220]
+            context+=' · '+self.p['instructions'][:180]+' · '+self.p['style'][:100]
+            async for delta in self.st.model.generate(msg,context):
                 if turn!=self.turn:return
                 await self.send('token',turn=turn,text=delta)
             await self.send('drafted',turn=turn)
@@ -299,7 +312,7 @@ class Meeting:
             if item:await self.send('fact',item=item,seq=m.get('seq'))
         if cmd=='help':
             query=str(m.get('text',''))[:500]
-            docs=await asyncio.to_thread(reference.lookup,query,3)
+            docs=await asyncio.to_thread(self.library.find,query) if self.library else []
             await self.send('manual',docs=docs)
 
 
@@ -358,7 +371,12 @@ async def api(req):
         if op=='list':return web.json_response({'profiles':st.vault.list('profiles'),'meetings':st.vault.list('meetings')})
         if op=='profile':
             profile=st.vault.profile(m['id'])
-            return web.json_response({'profile':profile,'prep':st.vault.prep(profile)})
+            if scope(profile)=='1c':st.platform_library()
+            return web.json_response({'profile':profile,'prep':st.vault.prep(profile),'pack':scope(profile),
+                'demo':sample_questions(profile,DEMO),'research':research_subject(profile)})
+        if op=='sample':
+            profile=sample_profile(m.get('kind'))
+            return web.json_response({'profile':{k:v for k,v in profile.items() if k not in ('id','updated')}})
         if op=='save':
             if st.job and not st.job.done() and m['p'].get('id')==st.progress['id']:raise ValueError('Завершите подготовку перед сохранением')
             return web.json_response(st.vault.save(m['p']))
@@ -497,6 +515,7 @@ async def create(test=False):
         if st.active:await st.active.close()
         for ws in list(st.channels):await ws.close()
         if st.job:tasks.append(st.job)
+        if st.platform_job:tasks.append(st.platform_job)
         for t in tasks:t.cancel()
         await asyncio.gather(*tasks,return_exceptions=True)
         st.model.close()

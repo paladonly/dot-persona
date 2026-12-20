@@ -1,7 +1,7 @@
 """Free rehearsal. Only here are curated practice cards allowed as examples."""
 import re,time
 from brain import Conversation,fix,clean,ASK,SKIP,BLOCK,DOMAIN,tags,CARDS,card_answer
-from memory import changed,PERSONAL
+from memory import changed,PERSONAL,ASPECTS,terms
 import reference
 
 def cue(title,line,details=None,kind='scenario'):
@@ -31,9 +31,11 @@ def constrained(q,previous):
     return None
 
 class Practice:
-    def __init__(self,recall,semantic,examples=True):
+    def __init__(self,recall,semantic,examples=True,profile=None):
+        from roles import scope
+        self.pack=scope(profile or getattr(recall,'profile',{}))
         self.recall=recall
-        self.examples=examples
+        self.examples=examples and self.pack=='1c'
         self.conv=Conversation(semantic)
         self.recent=[]
         self.last_at=0
@@ -50,7 +52,7 @@ class Practice:
             self.fragment=''
             return None
         if not force and not ('?' in text or ASK.search(q) or q.startswith(('с кем ','над чем ','кого ','кому ','считать ','тогда ','назовите ','приведите ','оптимизируй','спроектиру','расскаж','поясни','а если ','а с ','а при ','а как ','а результат','а трудност','а проблем'))):
-            if tags(q) or DOMAIN.search(q) or changed(q) or re.search(r'измен|теперь|вместо|сумм|ключ|прежн',q):
+            if (self.pack!='1c' and len(q.split())>=3) or tags(q) or DOMAIN.search(q) or changed(q) or re.search(r'измен|теперь|вместо|сумм|ключ|прежн',q):
                 self.recent.append(q)
                 self.recent=self.recent[-6:]
                 self.last_at=now
@@ -76,7 +78,13 @@ class Practice:
         hit=self.recall.lookup(text) if self.recall else None
         if hit:
             chunks=re.split('(?<=[.!?]) ',hit['text'])
-            line=next((x for x in chunks if re.search(r'аналитик|архитектор|коллег|команда',x,re.I)),chunks[0]) if re.search('кем|команд|кто|коллег',q) else max(chunks,key=lambda x:len(set(clean(x).split())&set(q.split())))
+            matches=chunks
+            if re.search('кем|команд|кто|коллег',q):
+                matches=[x for x in chunks if re.search(ASPECTS['people'][1],clean(x))] or chunks
+            elif re.search('как .*решил|как .*справил|как .*устранил',q):
+                matches=[x for x in chunks if re.search(ASPECTS['role'][1],clean(x))] or chunks
+            target=terms(q)
+            line=max(matches,key=lambda x:len(terms(x)&target))
             return finish(cue('Из профиля · '+hit['source'],line[:140],[hit['text']],'fact'))
         if self.examples:
             variant=constrained(q,previous)
@@ -86,8 +94,8 @@ class Practice:
         novel=changed(re.sub('представ[а-я]*|допустим','',q)) or changed(re.sub('представ[а-я]*|допустим','',previous[-170:])) or re.search('наоборот|иначе|пересмотр|отмен|опроверг|вторую|первую|другое услов|альтернатив|теперь|другой вариант',q)
         if not self.examples:
             # In a real local call, never respond with an interview answer or a topic card.
-            if not (force or len(q.split())>=3 or previous or tags(q)):return None
-            docs=[d for d in reference.lookup(text,2) if d['exact']]
+            if not (force or len(q.split())>=3 or previous or tags(q) or '?' in text or ASK.search(q)):return None
+            docs=[d for d in reference.lookup(text,2) if d['exact']] if self.pack=='1c' else []
             if docs and not novel and re.search(r'что (?:делает|возвращает|такое)|для чего |синтаксис',q):
                 d=docs[0]
                 sentence=d['summary'].split('. ')[0]

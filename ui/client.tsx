@@ -8,10 +8,12 @@ import {model as s,Dialog,Icon} from './Common'
 import {Call,Consent} from './Call'
 import {Persona,PrepPage,HistoryPage,Settings} from './Pages'
 import {Overlay} from './Overlay'
+import {packNames} from './types'
 
 const navigation=[
  ['call','Разговор',AudioLines],['persona','Персона',UserRound],['prep','Подготовка',Layers3],['history','История',History],['settings','Настройки',Settings2]
 ] as const
+const initials=(name:string)=>name.startsWith('Пример · ')?({'Пример · 1С':'1С','Пример · Python':'Py','Пример · Продукт':'PM'} as Record<string,string>)[name]||name[0]:name[0]
 function Profiles(){
  function pick(id?:string){
     if(s.dirty&&!confirm('Оставить несохранённые изменения и сменить профиль?'))return
@@ -20,7 +22,7 @@ function Profiles(){
  }
  return <Dialog title="Профили" close={()=>{s.picker=false;s.notify(false)}}>
     <div className="profiles">{s.profiles.map(p=><button key={p.id} onClick={()=>pick(p.id)} className={p.id===s.profile.id?'chosen':''}>
-      <div className="avatar">{p.name[0]}</div>
+      <div className="avatar">{initials(p.name)}</div>
       <div className="grow"><b className="ellip">{p.name}</b><span className="dim ellip">{p.role}</span></div>
       {p.id===s.profile.id&&<CircleCheck size={18}/>}
     </button>)}</div>
@@ -32,7 +34,7 @@ function Nav(){
  return <aside className="nav">
     <div className="brand"><Icon size={34}/>Dot Persona</div>
     <button data-testid="profiles" className="profile" onClick={()=>{s.picker=true;s.notify(false)}} disabled={s.active} title={s.active?'Во время разговора персона закреплена':'Выбрать или добавить профиль'}>
-      <div className="avatar">{s.profile.name[0]||<ScanFace/>}</div>
+      <div className="avatar">{initials(s.profile.name)||<ScanFace/>}</div>
       <div className="grow"><b className="ellip">{s.profile.name||'Новая персона'}</b><span className="ellip">{s.dirty?'Есть изменения':s.profile.role||'Настройте профиль'}</span></div>
       <ChevronsUpDown size={15}/>
     </button>
@@ -44,7 +46,7 @@ function Nav(){
     </button>)}</nav>
     <button className="navitem help" onClick={()=>s.guard(()=>window.desktop.help())}><BookOpen/>Как пользоваться</button>
     <div className="process"><span>{ready?<i className={'dot '+(s.status?.asr?'':'warn')}/>:<LoaderCircle className="spin"/>}{ready?s.status?.asr?'Распознавание готово':'Нет распознавания':'Загрузка моделей'}</span>
-      <small>{ready?s.status?.docs?'Справка 1С · '+s.status.docs.toLocaleString('ru-RU'):'Справка 1С не найдена':'Подготавливаю звук и поиск'}</small>
+      <small>{ready?s.pack==='1c'&&s.status?.docs?'Справка 1С · '+s.status.docs.toLocaleString('ru-RU'):'Материалы · '+packNames[s.pack]:'Подготавливаю звук и поиск'}</small>
     </div>
  </aside>
 }
@@ -56,7 +58,7 @@ function App(){
    <div className="shell">
     <Nav/>
     <main className="workspace">
-      {s.page==='call'?<Call/>:s.page==='persona'?<Persona/>:s.page==='prep'?<PrepPage/>:s.page==='history'?<HistoryPage/>:<Settings/>}
+      {s.page==='call'?<Call/>:s.page==='persona'?<Persona key={s.profile.id}/>:s.page==='prep'?<PrepPage key={s.profile.id}/>:s.page==='history'?<HistoryPage/>:<Settings/>}
       {s.page!=='call'&&s.active&&<button className="return" onClick={()=>{s.page='call';s.notify(false)}}><AudioLines/>К разговору</button>}
     </main>
    </div>

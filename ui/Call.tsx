@@ -51,9 +51,10 @@ function Idle(){
      <p>{s.stage==='paused'?'Нажмите «Продолжить», чтобы вернуться к разговору.':'Здесь появятся расшифровка и подсказки.'}</p>
     </>:<>
      <h2>Проверим на примере?</h2>
-     <p>Прозвучит вопрос об архитектуре интернет-магазина на 1С. Вы услышите подсказку и увидите её в чате.</p>
+     <p>{s.pack==='1c'?'Обсудите нагрузку на интернет-магазин и хранение фотографий.':s.pack==='python'?'Вопросы о вашем проекте, Python, блокировках и производительности.':'Вопросы о вашем опыте, принятых решениях и смене условий.'}</p>
      <button className="secondary soft" data-testid="demo" disabled={!s.profile.id||!s.status?.ready||s.pending||!s.status?.voice||!s.status?.asr} onClick={()=>s.guard(()=>s.begin('demo'))}><Play size={16} fill="currentColor"/>{s.status?.ready?'Запустить пример':'Загружаю модели…'}</button>
-     <small>Учебные примеры · без микрофона и API</small>
+     <small>Без микрофона и API · можно сменить профиль</small>
+     <button className="link" onClick={()=>{s.picker=true;s.notify(false)}}>Выбрать профессию или создать свою</button>
     </>}
  </div>
 }
@@ -79,14 +80,14 @@ function Rail(){
      <button data-testid="offline" className={live?'':'selected'} onClick={()=>choose('local')}><Laptop/>Локально</button>
      <button data-testid="online" className={live?'selected':''} onClick={()=>choose('live')}><Cloud/>GPT-Live</button>
     </div>
-    <p>{live?'Голосовая модель OpenAI. Расходует API-кредиты.':'Бесплатно. Поиск по справке 1С и черновики локальной модели.'}</p>
+    <p>{live?'Голосовая модель OpenAI. Расходует API-кредиты.':'Бесплатно. Поиск по профилю и документам, черновики локальной модели.'}</p>
     <button className="primary full" data-testid="connect" onClick={connect} disabled={s.pending||!s.status?.ready||(!live&&!s.status?.asr)}>
      <MonitorUp/>{live&&!s.status?.cloud?'Настроить API':'Подключить вкладку'}
     </button>
   </section>:<section className="panel">
     <div className="split"><h3>{modes[s.mode]}</h3><time>{clock(s.seconds)}</time></div>
     {s.mode==='demo'?<select className="demo-list" aria-label="Вопрос для примера" value={s.demoIndex} onChange={e=>s.guard(()=>s.simulate(Number(e.target.value)))}>
-       {s.status?.demo.map((x,i)=><option key={i} value={i}>{i+1}. {['Большой магазин','Без облака','Последняя единица','Повтор платежа','Сумма изменилась','Команда проекта','Справка платформы','Пауза в разговоре'][i]||x}</option>)}
+       {s.questions.map((x,i)=><option key={i} value={i}>{i+1}. {s.pack==='1c'?['Большой магазин','Без облака','Последняя единица','Повтор платежа','Сумма изменилась','Команда проекта','Справка платформы','Пауза в разговоре'][i]||x:x.length>40?x.slice(0,39)+'…':x}</option>)}
     </select>:<p>{live?'GPT-Live · лимит '+p.minutes+' мин. Пауза звука не останавливает оплату.':'Звук обрабатывается локально.'}</p>}
     <div className="buttons">
      {!['pairing','connecting'].includes(s.stage)&&<button data-testid="pause" className="secondary grow" onClick={()=>s.pause()}>{s.stage==='paused'?<Play/>:<Pause/>}{s.stage==='paused'?'Продолжить':'Пауза'}</button>}

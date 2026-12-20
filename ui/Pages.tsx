@@ -3,7 +3,7 @@ import {ArrowRight,ArrowUpRight,AudioLines,BookOpen,CalendarClock,Check,CircleAl
 import {model as s,Dialog,Toggle,CheckBox,Range,Lines} from './Common'
 import {go} from './Call'
 import {api} from './connection'
-import {FileData,Profile,Row,date,clock,modes,Mode,Preferences} from './types'
+import {FileData,Profile,Row,date,clock,modes,Mode,Preferences,Pack,packNames,blank} from './types'
 
 function Header({title,sub,children}:{title:string,sub:string,children?:React.ReactNode}){
  return <div className="pagehead"><div><h1>{title}</h1><p className="ellip">{sub}</p></div><div className="buttons">{children}</div></div>
@@ -39,8 +39,13 @@ export function Persona(){
    if(!p.id||!confirm('Удалить профиль «'+p.name+'», материалы подготовки и историю этого профиля?'))return
    await api('forget',{id:p.id,group:'profiles'});s.historyEntry=undefined;await s.refresh();await s.select(s.profiles[0]?.id)
  }
- function field(key:keyof Pick<Profile,'name'|'role'|'meeting'|'style'|'bio'|'instructions'>,label:string,placeholder:string,rows=1,max=60000){
-    const attrs={placeholder,value:p[key],maxLength:max,disabled:busy,onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>change({[key]:e.target.value})}
+ async function loadSample(kind:Pack){
+    if(s.dirty&&!confirm('Заменить содержимое новой анкеты учебным примером?'))return
+    const sample=await api('sample',{kind})
+    if(!s.form.id)change({...blank(),...sample.profile})
+ }
+ function field(key:keyof Pick<Profile,'name'|'role'|'meeting'|'style'|'bio'|'instructions'|'publicTopic'>,label:string,placeholder:string,rows=1,max=60000){
+    const attrs={placeholder,value:p[key]||'',maxLength:max,disabled:busy,onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>change({[key]:e.target.value})}
     return <label className="field">{label}{rows===1?<input {...attrs}/>:<textarea {...attrs} rows={rows}/>}</label>
  }
  return <div className="page">
@@ -50,11 +55,20 @@ export function Persona(){
    </Header>
    <div className="scroll">
     {s.active&&<div className="notice">Во время разговора профиль доступен для чтения.</div>}
+    {!p.id&&<section className="panel sampleRow"><span>Укажите свою профессию или возьмите пример</span>
+      <div className="buttons wrap">{([['python','Python'],['1c','1С'],['open','Продукт']] as const).map(([k,label])=><button key={k} className="secondary" data-testid={'sample-'+k} disabled={busy} onClick={()=>s.guard(()=>loadSample(k))}>{label}</button>)}</div></section>}
     <div className="twocol">
      <section className="panel stack">
        <h2>Профессиональный опыт</h2>
-       {field('name','Название персоны','Владислав · 1С',1,100)}
-       {field('role','Роль','Ведущий разработчик 1С',1,200)}
+       {field('name','Название персоны','Собеседование или проект',1,100)}
+       {field('role','Роль','Разработчик Python, дизайнер, руководитель…',1,200)}
+       <label className="field">Материалы для подготовки<select aria-label="Материалы для подготовки" disabled={busy} value={p.library||'auto'} onChange={e=>change({library:e.target.value as Profile['library']})}>
+        <option value="auto">Автоматически по роли и цели</option>
+        <option value="open">Любая профессия · мои материалы</option>
+        <option value="python">Python · документация и практика</option>
+        <option value="1c">1С · справка и практика</option>
+       </select></label>
+       <small>Выбор влияет на подготовку и справку. Во время встречи можно спрашивать о любой теме.</small>
        {field('bio','Резюме и проекты','Где работали, кто был в команде, что сделали лично, с какими трудностями столкнулись. Отдельно укажите результаты.',11)}
        <label className="smalltext">Помечайте факты явно. Результаты репетиций остаются отдельно от биографии.</label>
      </section>
@@ -63,13 +77,15 @@ export function Persona(){
        {field('meeting','Контекст разговора','Заказчик, предмет разговора, ограничения',4)}
        {field('instructions','Задание для ассистента','Каким специалистом быть, что учитывать при ответах, чего избегать',5)}
        {field('style','Как подсказывать','Язык, интонация, длина ответа',3)}
+       {field('publicTopic','Публичная тема для поиска Astra · по желанию','Например, доступность мобильных интерфейсов',1,180)}
+       <small>Только для облачной подготовки. Укажите общую тему без личных данных и названий клиентов. При пустом поле используется известная тема или поиск пропускается.</small>
        <small>Для быстрого старта в Live передаются первые 500 знаков контекста, 1 200 знаков задания и 320 знаков стиля. Подробный опыт укажите в резюме.</small>
        <div className="notice"><ShieldCheck/>Текст профиля и материалы защищены средствами Windows для вашей учётной записи.</div>
      </section>
     </div>
     <section className="panel stack">
      <div className="split"><div><h2>Документы</h2><p>Отметьте файлы резюме. Остальные будут использоваться как справочные материалы.</p></div>
-       <input ref={file} type="file" multiple hidden accept=".txt,.docx,.pdf,.md,.csv,.bsl" onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)s.guard(()=>bring(files))}}/>
+       <input ref={file} type="file" multiple hidden accept=".txt,.docx,.pdf,.md,.csv,.bsl,.py,.pyi,.js,.ts,.sql,.rst,.json,.yaml,.yml,.rs,.go,.java,.cs" onChange={e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)s.guard(()=>bring(files))}}/>
        <button className="secondary" disabled={busy} onClick={()=>file.current?.click()}>{importing?<LoaderCircle className="spin"/>:<Paperclip/>}Прикрепить</button>
      </div>
      {p.files.map((f,i)=><div className="file" key={i}>
@@ -78,7 +94,7 @@ export function Persona(){
         <label className="check"><input type="checkbox" checked={f.bio} disabled={busy} onChange={()=>change({files:p.files.map((old,j)=>j===i?{...old,bio:!f.bio}:old)})}/>Резюме</label>
         <button className="square" title="Убрать документ" disabled={busy} onClick={()=>change({files:p.files.filter((_,j)=>j!==i)})}><X/></button>
      </div>)}
-     <small>PDF с текстом, DOCX, TXT, MD, CSV и BSL · до 12 МБ на файл · до 15 файлов</small>
+     <small>PDF с текстом, DOCX, TXT, Markdown, CSV, Python, BSL, SQL и другой код · до 12 МБ на файл · до 15 файлов. Код читается как текст. Удалите ключи и секреты перед импортом.</small>
     </section>
     <div className="split bottomline">
      <button className="plainred" disabled={!p.id||busy} onClick={()=>s.guard(remove)}><Trash2/>Удалить профиль</button>
@@ -119,9 +135,9 @@ export function PrepPage(){
   </Header>
   <div className="scroll">
   <section className="panel stack">
-   <div className="split"><div><h2>Репетиция по резюме</h2><p>Персона выделит факты, найдёт материалы и проверит решения при смене условий.</p></div></div>
+   <div className="split"><div><h2>Репетиция по резюме</h2><p>Персона выделит факты, найдёт материалы и проверит решения при смене условий.</p></div><span className="chip">{packNames[s.pack]}</span></div>
    <div className="preprow">
-     <label className="field">Подготовка<select aria-label="Источник подготовки" disabled={run} value={mode} onChange={e=>{source(e.target.value);allow(false)}}><option value="offline">На компьютере · бесплатно</option><option value="public">Открытые источники · бесплатно</option><option value="astra">Astra и веб-поиск · API</option></select></label>
+     <label className="field">Подготовка<select aria-label="Источник подготовки" disabled={run} value={mode} onChange={e=>{source(e.target.value);allow(false)}}><option value="offline">На компьютере · бесплатно</option>{s.pack!=='open'&&<option value="public">Открытые источники · бесплатно</option>}<option value="astra">Astra{s.research?' и веб-поиск':''} · API</option></select></label>
      <label className="field">Глубина<select disabled={run} aria-label="Глубина" value={depth} onChange={e=>{setDepth(e.target.value);allow(false)}}>
        <option value="brief">Краткая · до 4 тем</option><option value="standard">Обычная · до 8 тем</option><option value="deep">Подробная · до 14 тем</option>
      </select></label>
@@ -131,9 +147,9 @@ export function PrepPage(){
        <button className="primary" data-testid="prepare" disabled={!s.status?.ready||astra&&!ok} onClick={()=>s.guard(async()=>{await s.prepare(depth,mode,ok);allow(false)})}>{data?<RefreshCw/>:<Layers3/>}{data?'Повторить':'Подготовить'}</button>}
    </div>
    {unavailable?<div className="alert">Сначала сохраните профиль.</div>:astra?
-    <CheckBox on={ok} set={allow}>Передать профиль и выдержки документов в OpenAI. Разрешаю расход API-кредитов на {depth==='deep'?5:depth==='standard'?4:3} запроса и поиск по открытым темам. Состав и стоимость зависят от объёма.</CheckBox>:
-    <div className="smalltext">{depth==='brief'?'Быстрый разбор по встроенным материалам, прикреплённым файлам и установленной справке 1С.':(depth==='standard'?'Два дополнительных раунда':'Четыре дополнительных раунда')+' с локальной моделью. На процессоре это может занять несколько минут.'}</div>}
-   {mode==='public'&&<div className="notice">Будут загружены тематические страницы 1С и Microsoft по адресам из встроенного списка. Резюме и текст встречи сайтам не передаются.</div>}
+    <CheckBox on={ok} set={allow}>Передать профиль и выдержки документов в OpenAI. Разрешаю расход API-кредитов. Число запросов — {(depth==='deep'?4:depth==='standard'?3:2)+(s.research?1:0)}. {s.research?'Включён веб-поиск по теме «'+s.research+'».':'Без веб-поиска. Тему можно указать в профиле.'} Стоимость зависит от объёма.</CheckBox>:
+    <div className="smalltext">{depth==='brief'?'Быстрый разбор по роли, проектам и прикреплённым материалам.':(depth==='standard'?'Два дополнительных раунда':'Четыре дополнительных раунда')+' с локальной моделью. На процессоре это может занять несколько минут.'}</div>}
+   {mode==='public'&&<div className="notice">Будут загружены страницы {s.pack==='python'?'Python, FastAPI или Django':'1С или Microsoft'} по встроенным адресам. Резюме и текст встречи сайтам не передаются.</div>}
    {run&&<div><div className="split"><span>{job?job.stage:'Подготовка другого профиля'}</span><b>{task!.percent}%</b></div><progress value={task!.percent} max={100}/></div>}
    {job?.error&&<div className="alert">{job.stage}</div>}
   </section>
@@ -198,10 +214,11 @@ export function Settings(){
       <div className="specs">
        <div><span>Речь</span><b>{st?.asr||'—'}</b></div>
        <div><span>Синтез речи</span><b>{st?.voice?'Windows SAPI':'—'}</b></div>
-       <div><span>Справка 1С</span><b>{st?.platform||'—'}</b></div>
-       <div><span>Разделов справки</span><b>{st?.docs.toLocaleString('ru-RU')||'—'}</b></div>
+       <div><span>Материалы</span><b>{packNames[s.pack]}</b></div>
+       {s.pack==='1c'&&<><div><span>Справка 1С</span><b>{st?.platform||'—'}</b></div>
+       <div><span>Разделов справки</span><b>{st?.docs.toLocaleString('ru-RU')||'—'}</b></div></>}
        <div><span>Локальная модель</span><b>{st?.llm?'Qwen3.5 · 2B':'—'}</b></div>
-       <div><span>Смысловой поиск</span><b>{st?.search?'E5 small':'—'}</b></div>
+       {s.pack==='1c'&&<div><span>Смысловой поиск</span><b>{st?.search?'E5 small':'—'}</b></div>}
       </div>
     </section>
     </div>

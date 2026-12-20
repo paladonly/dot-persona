@@ -1,8 +1,9 @@
 import {Wire,Output,LiveConnection,api,fakeCall,addDelta} from './connection'
-import {Profile,Row,Prep,Status,Line,Mode,Meter,Preferences,Stage,View,now,active,blank,defaults} from './types'
+import {Profile,Row,Prep,Status,Line,Mode,Meter,Preferences,Stage,View,now,active,blank,defaults,Pack} from './types'
 export type Page='call'|'persona'|'prep'|'history'|'settings'
 export const errorText=(e:unknown)=>e instanceof Error?e.message:'Действие не выполнено.'
 export class Store{
+ pack:Pack='open';questions:string[]=[];research=''
  rev=0;watchers=new Set<()=>void>();sub=(f:()=>void)=>{this.watchers.add(f);return ()=>{this.watchers.delete(f)}}
  snapshot=()=>this.rev
  page:Page='call'; status?:Status; profiles:Row[]=[]; history:Row[]=[]; profile:Profile=blank(); form:Profile=this.profile; dirty=false; prep:Prep|null=null; selectedDoc=''
@@ -47,7 +48,8 @@ export class Store{
     const {profile,...settings}=saved
     this.prefs={...defaults,...settings}
    await this.refresh()
-   await this.select(this.profiles.find(r=>r.id===profile)?.id||this.profiles[0]?.id)
+   const first=this.profiles.length===3&&this.profiles.every(p=>p.name.startsWith('Пример · '))?this.profiles.find(r=>r.name==='Пример · Python'):undefined
+   await this.select(this.profiles.find(r=>r.id===profile)?.id||first?.id||this.profiles[0]?.id)
    if(!this.profile.id)this.page='persona'
    const outputs=async()=>{
       this.devices=(await navigator.mediaDevices.enumerateDevices().catch(()=>[])).filter(d=>d.kind==='audiooutput'&&d.deviceId)
@@ -75,6 +77,8 @@ export class Store{
  async refresh(){const list=await api('list');this.profiles=list.profiles;this.history=list.meetings;this.notify(false)}
  async select(id?:string){
     const res=id?await api('profile',{id}):{profile:blank(),prep:null}
+    this.pack=res.pack||'open';this.questions=res.demo||[];this.research=res.research||''
+    this.manual=[];this.expertNote='';this.expertSources=[];this.lastTTS='';this.lastTurn=0
     this.profile=res.profile;this.form=structuredClone(this.profile);this.dirty=false;this.prep=res.prep
     this.selectedDoc=Object.keys(this.prep?.docs||{})[0]||''
     if(id){clearTimeout(this.persistTimer);await api('prefs',{values:{...this.prefs,profile:id}})}
@@ -138,7 +142,7 @@ export class Store{
     case 'stop':this.finish();break
     case 'pause':this.pause();break
     case 'replay':this.replay();break
-    case 'next':this.guard(()=>this.simulate((this.demoIndex+1)%8));break
+    case 'next':if(this.questions.length)this.guard(()=>this.simulate((this.demoIndex+1)%this.questions.length));break
     case 'expand':this.expand();break
     case 'repeat-q':this.send('ask');break
     case 'cut':this.cut();break
@@ -176,12 +180,12 @@ export class Store{
    finally{this.pending=false;this.notify()}
  }
  async simulate(index:number){
-    if(!this.status||!this.id||this.mode!=='demo')return
+    if(!this.status||!this.id||this.mode!=='demo'||!this.questions[index])return
     this.fake?.abort();this.cut()
     this.send('pause',{pause:true});this.send('pause',{pause:false})
     this.talking=[false,false];this.stage='listening';this.demoIndex=index
     this.fake=new AbortController();const which=this.fake;this.demoBusy=true;this.notify()
-    try{await fakeCall(this.status.demo[index],this.wire,this.tester,this.prefs,which.signal)}
+    try{await fakeCall(this.questions[index],this.wire,this.tester,this.prefs,which.signal)}
     finally{if(this.fake===which){this.demoBusy=false;this.notify()}}
  }
  ask(text:string){

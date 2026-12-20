@@ -3,7 +3,8 @@ import os,sys,subprocess,asyncio,json,shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-os.environ['PERSONA_DATA']=str(ROOT/'runtime'/'eval-data')
+import tempfile
+os.environ['PERSONA_DATA']=tempfile.mkdtemp(prefix='roles-ui-',dir=ROOT/'runtime') if '--roles' in sys.argv else str(ROOT/'runtime'/'role-eval-data')
 import server
 
 async def run():
@@ -25,7 +26,7 @@ async def run():
         env={k:v for k,v in os.environ.items() if not k.startswith(('OPENAI_', 'ELECTRON_'))}
         exe=shutil.which("node")
         env.setdefault('NODE_PATH',str(ROOT/'runtime'/'qa'/'node_modules'))
-        script='tests/webrtc.cjs' if '--webrtc' in sys.argv else 'tests/integrated.cjs' if '--integrated' in sys.argv else 'tests/browser.cjs'
+        script='tests/roles_ui.cjs' if '--roles' in sys.argv else 'tests/webrtc.cjs' if '--webrtc' in sys.argv else 'tests/integrated.cjs' if '--integrated' in sys.argv else 'tests/browser.cjs'
         if '--integrated' in sys.argv:
             assert st.test
             st.key='synthetic-test-mode-does-not-permit-cloud'

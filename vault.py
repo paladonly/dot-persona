@@ -44,7 +44,7 @@ def write(path, obj):
 def extract(name,data):
     if len(data)>12*1024*1024:raise ValueError('До 12 МБ на файл')
     ext=Path(name).suffix.lower()
-    if ext in ('.md','.txt','.bsl','.csv'):
+    if ext in ('.md','.txt','.bsl','.csv','.py','.pyi','.js','.ts','.sql','.rst','.json','.yaml','.yml','.go','.rs','.java','.cs'):
         try:value=data.decode('utf-8-sig')
         except UnicodeDecodeError:value=data.decode('cp1251',errors='replace')
     elif ext=='.docx':
@@ -61,7 +61,7 @@ def extract(name,data):
         if pdf.is_encrypted:raise ValueError('PDF защищён паролем')
         if len(pdf.pages)>120:raise ValueError('Выберите PDF до 120 страниц')
         value='\n'.join((p.extract_text() or '') for p in pdf.pages)
-    else:raise ValueError("Поддерживаются PDF, DOCX, TXT, MD, CSV и BSL")
+    else:raise ValueError("Выберите PDF, DOCX, Markdown, текст, таблицу CSV или исходный код")
     value=value.replace('\x00','').strip()
     if not value: raise ValueError('Нет текстового слоя. Для скана нужен OCR.')
     if len(value)>120000:raise ValueError('Файл содержит более 120 000 символов. Выберите нужный фрагмент.')
@@ -69,6 +69,14 @@ def extract(name,data):
 
 def clean_persona(obj):
     profile={k:str(obj.get(k,'')).strip() for k in ('name','role','bio','instructions','meeting','style')}
+    from roles import LABELS
+    library=obj.get('library','auto')
+    if library not in ('auto',*LABELS):raise ValueError('Неизвестный набор материалов')
+    profile['library']=library
+    public=' '.join(str(obj.get('publicTopic','')).split())
+    if len(public)>180 or re.search(r'(?i)https?://|@|sk-[a-z\d_-]{12,}|github_pat_|ghp_|[\d]{8,}',public):
+        raise ValueError('Укажите общую тему без контактов, ключей и ссылок, до 180 символов')
+    profile['publicTopic']=public
     if not profile['name']:raise ValueError('Введите название персоны')
     if len(profile['name'])>100 or len(profile['role'])>200:raise ValueError('Сократите название или роль')
     if any(len(v)>60000 for v in profile.values()):raise ValueError('Максимум 60 000 символов в одном поле')
@@ -94,7 +102,8 @@ class Vault:
         self.root=Path(root)
         self.root.mkdir(parents=True,exist_ok=True)
         if not (self.root/'initialized').exists() and not list((self.root/'profiles').glob('*.dp')):
-            self.save(demo_profile())
+            from roles import sample_profile
+            for kind in ('1c','open','python'):self.save(sample_profile(kind))
             (self.root/'initialized').write_bytes(b'1')
     def path(self,group,pid):
         if group not in ('profiles','meetings','prep'):raise ValueError('Неверная коллекция')
@@ -137,4 +146,8 @@ class Vault:
 
 def fingerprint(p):
     import hashlib
-    return hashlib.sha256(json.dumps({k:v for k,v in p.items() if k!='updated'},ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    content={k:v for k,v in p.items() if k!='updated'}
+    # Old snapshots for unrelated roles could carry 1C-only references from an earlier release.
+    from roles import scope
+    if scope(p)!='1c':content['prepVersion']=2
+    return hashlib.sha256(json.dumps(content,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
