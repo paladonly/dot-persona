@@ -227,8 +227,13 @@ class Bank:
             row=max(rows,key=lambda i:(len(row_hits[i]),-int(i)),default='')
             bank_overlap=row_hits.get(row,set())
             matched=confirmed|bank_overlap
+            # A nearly complete source question is stronger than an incidental
+            # pair of common words scattered through a much longer heading.
+            direct=bool(row and len(bank_overlap)>=2 and len(bank_overlap)>=.75*len(query|rows[row]))
             if not keyword and len(confirmed)<2:
-                if not self.replay_v0120 or len(bank_overlap)<2:continue
+                if self.replay_v0120:
+                    if len(bank_overlap)<2:continue
+                elif not direct:continue
             # One broad term is insufficient. A specific API name can stand alone.
             f=1.25*(.72+.28*length/self.mean)
             score=sum(self.idf[t]*tf[t]*2.25/(tf[t]+f) for t in sorted(matched))
@@ -236,6 +241,7 @@ class Bank:
             if self.replay_v0120:
                 score+=1.75*min(2,len(tagged))+overlap
             else:
+                if direct:score+=6
                 score+=3.5*min(2,len(tagged))+overlap+.8*len(subject)+1.4*len(together)
             if not keyword and score<4.2:continue
             ranked.append((score,key,row,keyword,confirmed))
