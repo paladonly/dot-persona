@@ -1,8 +1,19 @@
-# Dot Persona · движок RAG
+# Dot Persona · сравнение Codex Live и RAG
 
-[Сравнение веток, устройство поиска и запуск тестов](RAG.md)
+Для разговора скачайте Windows ZIP из релиза и распакуйте в отдельную папку. Все три приложения используют OpenAI, голос через Codex CLI требует входа в ChatGPT и расходует лимиты аккаунта. Для просмотра справок и готовых текстовых сравнений подключение к моделям не нужно.
 
-В этой ветке доступен движок без банка. Для испытания с данными выберите [ветку 1С](https://github.com/paladonly/dot-persona/tree/codex/rag-1c) или [ветку Python](https://github.com/paladonly/dot-persona/tree/codex/rag-python). Ниже описана общая голосовая часть.
+| Вариант | Windows x64 | Код и проверки |
+|---|---|---|
+| Контроль без технического банка | [0.12.0 · CLI](https://github.com/paladonly/dot-persona/releases/tag/v0.12.0-cli) | [Контроль](https://github.com/paladonly/dot-persona/tree/codex/cli-live) |
+| Поиск по 1С | [0.12.1 · 1С](https://github.com/paladonly/dot-persona/releases/tag/v0.12.1-rag-1c) | [Ветка 1С](https://github.com/paladonly/dot-persona/tree/codex/rag-1c) · [Результаты](https://github.com/paladonly/dot-persona/blob/codex/rag-1c/Проверки.md) |
+| Поиск по Python | [0.12.1 · Python](https://github.com/paladonly/dot-persona/releases/tag/v0.12.1-rag-python) | [Ветка Python](https://github.com/paladonly/dot-persona/tree/codex/rag-python) · [Результаты](https://github.com/paladonly/dot-persona/blob/codex/rag-python/Проверки.md) |
+
+Эта ветка содержит общий код, проверки и протокол. Индексы находятся в предметных ветках. В каждой из них можно переключать «Банк вопросов» независимо от «Учитывать опыт». Во время звонка техническая справка необязательна. При слабом совпадении Live продолжает отвечать самостоятельно.
+
+- [Схема поиска и сравнение версий](RAG.md)
+- [48 новых формулировок и список ошибок](benchmarks/transfer/README.md)
+- [Методика голосового теста](Проверки.md)
+- [Инструкция для разработчика](handoff/ASTRA_GPT_LIVE.md)
 
 ## Codex Live
 
@@ -10,7 +21,7 @@
 
 Персональный голосовой помощник для согласованных встреч. Опишите специалиста, его проекты, задачу на встречу и манеру речи. Во время звонка собеседник слышен из выбранной вкладки, а вы слышите подсказку в наушниках и видите её в оверлее. Можно пользоваться любым профилем. В комплекте три примера — Python, 1С и управление продуктом.
 
-**Экспериментальная версия 0.12.0.** Ветка [codex/cli-live](https://github.com/paladonly/dot-persona/tree/codex/cli-live) служит основой для сравнения с тематическим поиском. В поставке нет локальных нейросетей. Для голоса и подготовки через Codex нужен установленный [Codex CLI](https://developers.openai.com/codex/cli/) со входом через ChatGPT. Приложение использует лимиты аккаунта. Доступ к экспериментальному голосовому протоколу зависит от CLI и аккаунта.
+**Экспериментальная версия 0.12.1.** Ветка [codex/cli-live](https://github.com/paladonly/dot-persona/tree/codex/cli-live) служит основой для сравнения с тематическим поиском. В поставке нет локальных нейросетей. Для голоса и подготовки через Codex нужен установленный [Codex CLI](https://developers.openai.com/codex/cli/) со входом через ChatGPT. Приложение использует лимиты аккаунта. Доступ к экспериментальному голосовому протоколу зависит от CLI и аккаунта.
 
 ![Рабочее окно голосового помощника](guide/16-python-home.png)
 
