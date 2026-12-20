@@ -98,6 +98,15 @@ class BankContract(unittest.TestCase):
             self.assertEqual(meta['digest'],hashlib.sha256(raw).hexdigest()[:16])
             self.assertEqual(path.read_bytes(),raw)
 
+    def test_close_heading_with_weak_core_can_wait_for_quiet(self):
+        data=copy.deepcopy(FIXTURE)
+        data['questions']['44']=sorted(set(rag.tokens('Отмена сетевой загрузки')))
+        bank=rag.Bank(data)
+        hit=bank.search('Что такое отмена сетевой загрузки?')
+        self.assertEqual(hit.key,'cancel-task')
+        self.assertFalse(hit.early)
+        self.assertIsNone(bank.search('Отмена загрузки при обсуждении тарифа'))
+
     def test_long_marker_does_not_match_an_ordinary_prefix(self):
         data=copy.deepcopy(FIXTURE)
         data['cards'][0].update(strong='ПроцессорКомпоновкиДанных',veto='')
