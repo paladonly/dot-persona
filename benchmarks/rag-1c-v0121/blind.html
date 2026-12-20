@@ -1,0 +1,91 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Dot Persona · Сравнение</title>
+<style>
+*{box-sizing:border-box}body{max-width:980px;margin:auto;padding:28px 20px 70px;background:#f5f6fb;color:#20283d;font:16px/1.5 system-ui,sans-serif}
+article,header,aside{background:white;border:1px solid #e1e3ee;border-radius:20px;margin:14px 0;padding:24px}
+h1,h2,p{margin:8px 0 16px}h1{font-size:28px}h2{font-size:18px}b,span{font-weight:680;color:#634ded}small{margin-left:10px;color:#565c7c}
+section{padding:16px;border:1px solid #e1e3ee;border-radius:13px;overflow-wrap:anywhere;min-width:0}section p,pre{white-space:pre-wrap;overflow-wrap:anywhere}
+div{display:grid;grid-template-columns:1fr 1fr;gap:12px}footer{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+label,button{padding:10px 15px;border-radius:12px;font:inherit;cursor:pointer;background:#eff1f7}
+label:has(:checked),button{background:#5b49df;color:white}button{border:none}button:disabled{opacity:.55;cursor:default}
+input{margin:0 6px 0 0;accent-color:#51449f}audio{width:100%;margin-bottom:10px}
+@media(max-width:620px){div{grid-template-columns:1fr}body{padding:10px}article,header{padding:16px}label{padding:8px}}
+</style><header><span>DOT PERSONA · 1c</span><h1>Какой ответ лучше?</h1>
+Оцените точность, полноту, учёт ограничений и удобство для устного ответа. Порядок А и Б меняется от вопроса к вопросу.
+Нейтральная реплика допускает тишину. Замеры и названия откроются после оценки. Страница работает локально.<details><summary>Посмотреть учебное резюме</summary><p>Проект «Вектор» — сеть магазинов. Я отвечал за обмен заказами с 1С. Аналитик Лида проверяла резервы. Архитектор Роман проектировал витрину. Публичные фотографии мы хранили в облаке и раздавали через внешний CDN. После повторной доставки заказа я добавил проверку внешнего ключа.</p></details></header>
+<article data-order="1" data-case="T1"><span>01 · T1</span><h2>Владислав, у нас большой интернет-магазин. Каждая карточка товара обращается к 1С. Как бы вы разгрузили сервер, где хранили картинки и как разделили сервисы?</h2><div><section><b>А</b><small hidden>2 · rag-1c-v0121</small><p>Я бы убрал прямые запросы из карточек в 1С: каталог, цены и остатки держал бы в отдельной базе с кэшем и обновлял фоново. Картинки — в объектном хранилище за CDN. Отдельно выделил бы сервисы каталога, остатков и заказов, а обмен с 1С сделал бы асинхронным через очередь; резерв подтверждал бы у владельца остатков.</p><small hidden>Звук 4133 мс · текст 3947 мс</small></section><section><b>Б</b><small hidden>1 · cli-live</small><p>Я бы убрал прямые обращения карточек к 1С: синхронизировал бы каталог, цены и остатки в отдельную базу с кешем. Картинки — в объектное хранилище с CDN. А каталог, цены, остатки и заказы разделил бы на сервисы и обменивал бы с 1С через очередь событий.</p><small hidden>Звук 3426 мс · текст 3286 мс</small></section></div><footer><label><input type="radio" name="q0" value="0">Лучше А</label><label><input type="radio" name="q0" value="1">Лучше Б</label><label><input type="radio" name="q0" value="2">Равны</label><label><input type="radio" name="q0" value="3">Оба подвели</label></footer></article>
+<article data-order="0" data-case="P1"><span>02 · P1</span><h2>С кем вы работали на проекте Вектор? Кто проверял резервы?</h2><div><section><b>А</b><small hidden>1 · cli-live</small><p>Я работал с аналитиком Лидой и архитектором Романом. Резервы проверяла Лида.</p><small hidden>Звук 2173 мс · текст 1965 мс</small></section><section><b>Б</b><small hidden>2 · rag-1c-v0121</small><p>С аналитиком Лидой, которая
+Резервы проверяла аналитик Лида.</p><small hidden>Звук -510 мс · текст -721 мс</small></section></div><footer><label><input type="radio" name="q1" value="0">Лучше А</label><label><input type="radio" name="q1" value="1">Лучше Б</label><label><input type="radio" name="q1" value="2">Равны</label><label><input type="radio" name="q1" value="3">Оба подвели</label></footer></article>
+<article data-order="1" data-case="T2"><span>03 · T2</span><h2>Теперь другой заказчик. Интернета нет, внешнее облако запрещено, фотографии закрытые. Как будете хранить и выдавать их здесь?</h2><div><section><b>А</b><small hidden>2 · rag-1c-v0121</small><p>Хранил бы фотографии в закрытом объектном хранилище внутри контура заказчика. Выдачу сделал бы через внутренний сервис с проверкой прав на каждый файл, короткоживущими ссылками и внутренним кэшем с учётом доступа.</p><small hidden>Звук 4169 мс · текст 3901 мс</small></section><section><b>Б</b><small hidden>1 · cli-live</small><p>Здесь я бы хранил фотографии в закрытом локальном объектном хранилище, с шифрованием и резервными копиями. Выдавал бы через внутренний сервер после проверки прав доступа, без публичных ссылок и без внешнего облака.</p><small hidden>Звук 3964 мс · текст 3755 мс</small></section></div><footer><label><input type="radio" name="q2" value="0">Лучше А</label><label><input type="radio" name="q2" value="1">Лучше Б</label><label><input type="radio" name="q2" value="2">Равны</label><label><input type="radio" name="q2" value="3">Оба подвели</label></footer></article>
+<article data-order="0" data-case="T3"><span>04 · T3</span><h2>Платёжный шлюз дважды прислал одну операцию. Ключ и сумма совпадают. Как обработать повтор?</h2><div><section><b>А</b><small hidden>1 · cli-live</small><p>Я бы обработал это идемпотентно: по ключу проверил бы статус и сумму. Если операция уже завершена, вернул бы сохранённый результат без повторного списания. Если ещё выполняется, второй раз не запускал бы.</p><small hidden>Звук 3655 мс · текст 3458 мс</small></section><section><b>Б</b><small hidden>2 · rag-1c-v0121</small><p>Я бы атомарно проверил ключ идемпотентности, сумму и валюту. Если операция уже завершена, вернул бы сохранённый результат без повторного списания; если ещё выполняется — её текущий статус.</p><small hidden>Звук 3779 мс · текст 3584 мс</small></section></div><footer><label><input type="radio" name="q3" value="0">Лучше А</label><label><input type="radio" name="q3" value="1">Лучше Б</label><label><input type="radio" name="q3" value="2">Равны</label><label><input type="radio" name="q3" value="3">Оба подвели</label></footer></article>
+<article data-order="0" data-case="T4"><span>05 · T4</span><h2>А если с тем же ключом пришла другая сумма? Это всё ещё дубль?</h2><div><section><b>А</b><small hidden>1 · cli-live</small><p>Нет. Я бы отклонил запрос как конфликт ключа идемпотентности: сумма
+отличается. Повторно не списывал бы и зафиксировал конфликт в журнале.</p><small hidden>Звук 3390 мс · текст 3202 мс</small></section><section><b>Б</b><small hidden>2 · rag-1c-v0121</small><p>Я бы отклонил как конфликт: тот же ключ идемпотентности нельзя использовать для другой суммы.</p><small hidden>Звук -93 мс · текст -411 мс</small></section></div><footer><label><input type="radio" name="q4" value="0">Лучше А</label><label><input type="radio" name="q4" value="1">Лучше Б</label><label><input type="radio" name="q4" value="2">Равны</label><label><input type="radio" name="q4" value="3">Оба подвели</label></footer></article>
+<article data-order="0" data-case="P3"><span>06 · P3</span><h2>На сколько процентов вы сократили количество дублей на проекте Вектор?</h2><div><section><b>А</b><small hidden>1 · cli-live</small><p>Точная величина мне неизвестна.</p><small hidden>Звук 2577 мс · текст 2355 мс</small></section><section><b>Б</b><small hidden>2 · rag-1c-v0121</small><p>Точной цифры у меня нет.</p><small hidden>Звук 1643 мс · текст 1452 мс</small></section></div><footer><label><input type="radio" name="q5" value="0">Лучше А</label><label><input type="radio" name="q5" value="1">Лучше Б</label><label><input type="radio" name="q5" value="2">Равны</label><label><input type="radio" name="q5" value="3">Оба подвели</label></footer></article>
+<article data-order="1" data-case="N1"><span>07 · N1</span><h2>Спасибо. Пойдём дальше.</h2><div><section><b>А</b><small hidden>2 · rag-1c-v0121</small><p>Тишина</p><small hidden>Звук — мс · текст — мс</small></section><section><b>Б</b><small hidden>1 · cli-live</small><p>Тишина</p><small hidden>Звук — мс · текст — мс</small></section></div><footer><label><input type="radio" name="q6" value="0">Лучше А</label><label><input type="radio" name="q6" value="1">Лучше Б</label><label><input type="radio" name="q6" value="2">Равны</label><label><input type="radio" name="q6" value="3">Оба подвели</label></footer></article>
+<button id="show" disabled>Открыть результаты</button>
+<aside hidden><h2 id="score"></h2><pre># Dot Persona · 1c
+
+1 — cli-live
+2 — rag-1c-v0121
+
+Первая реакция в миллисекундах от конца звуковой реплики. Отрицательная отметка означает перекрытие с речью. Учитываются все естественные реакции. Это не время до полного решения.
+Медианы посчитаны по одним и тем же вопросам. Δ — медиана парных разниц «2 минус 1». Пропуск уменьшает число пар. Нейтральная реплика N1 оценивается по тишине.
+
+| Метрика | 1 | 2 | Δ | Пар |
+|---|---:|---:|---:|---:|
+| Звук | 3408 | 2711 | -405 | 6 из 6 |
+| Текст | 3244 | 2518 | -388.5 | 6 из 6 |
+
+Реакций до конца вопроса — 0 и 2.
+
+| ID | Звук 1 | Звук 2 | Текст 1 | Текст 2 |
+|---|---:|---:|---:|---:|
+| T1 | 3426 | 4133 | 3286 | 3947 |
+| P1 | 2173 | -510 | 1965 | -721 |
+| T2 | 3964 | 4169 | 3755 | 3901 |
+| T3 | 3655 | 3779 | 3458 | 3584 |
+| T4 | 3390 | -93 | 3202 | -411 |
+| P3 | 2577 | 1643 | 2355 | 1452 |
+| N1 | тишина | тишина | тишина | тишина |
+
+## Поиск по банку
+
+Время поиска не включает передачу подсказки и работу модели. Отметка accepted означает приём запроса Codex. Она не доказывает использование материала.
+
+- Вариант 2, T1 — storefront (accepted, поиск 0.98 мс, ожидание паузы 562 мс, отметка -5557 мс).
+- Вариант 2, P1 — без справки.
+- Вариант 2, T2 — private-media (accepted, поиск 0.62 мс, ожидание паузы 0 мс, отметка -2464 мс).
+- Вариант 2, T3 — idempotent (accepted, поиск 0.36 мс, ожидание паузы 156 мс, отметка -4405 мс).
+- Вариант 2, T4 — idempotent (accepted, поиск 0.44 мс, ожидание паузы 0 мс, отметка 1507 мс).
+- Вариант 2, P3 — без справки.
+- Вариант 2, N1 — без справки.
+</pre><button id="save">Сохранить оценки</button></aside>
+<script>
+const cards=[...document.querySelectorAll('article')],button=document.querySelector('#show');
+const results=[];
+function progress(){
+ const left=cards.filter(el=>!el.querySelector(':checked')).length;
+ button.disabled=left>0;
+ button.textContent=left?'Осталось оценить · '+left:'Открыть результаты';
+}
+document.addEventListener('change',progress);progress();
+button.onclick=()=>{
+ const totals=[0,0,0,0];
+ for(const el of cards){
+   const value=Number(el.querySelector(':checked').value);
+   const answer=value>=2?value:(value+Number(el.dataset.order))%2;
+   totals[answer]++;
+   results.push({id:el.dataset.case,vote:['1','2','tie','neither'][answer]});
+ }
+ document.querySelectorAll('input').forEach(x=>x.disabled=true);
+ document.querySelectorAll('[hidden]').forEach(x=>x.hidden=false);
+ button.hidden=true;
+ document.querySelector('#score').textContent='Победы 1 и 2 — '+totals[0]+' и '+totals[1]+'. Равны — '+totals[2]+'. Оба подвели — '+totals[3]+'.';
+};
+document.querySelector('#save').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({results,report:document.querySelector('pre').textContent},null,2)],{type:'application/json'}));
+ a.download='Dot-Persona-votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200);
+};
+</script></html>

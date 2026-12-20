@@ -1,10 +1,12 @@
 # Dot Persona · Codex Live и поиск по 1С
 
-[Скачать для Windows x64](https://github.com/paladonly/dot-persona/releases/download/v0.12.0-rag-1c/Dot-Persona-0.12.0-rag-1c-win-x64.zip) · [Релиз и SHA-256](https://github.com/paladonly/dot-persona/releases/tag/v0.12.0-rag-1c) · [Источники вопросов](bank_sources/README.md) · [Сравнение веток](RAG.md)
+[Скачать для Windows x64](https://github.com/paladonly/dot-persona/releases/download/v0.12.1-rag-1c/Dot-Persona-0.12.1-rag-1c-win-x64.zip) · [Релиз и SHA-256](https://github.com/paladonly/dot-persona/releases/tag/v0.12.1-rag-1c) · [Источники вопросов](bank_sources/README.md) · [Сравнение веток](RAG.md)
 
 Выберите «Пример · 1С» и откройте **Настройки → Банк вопросов**. Проверьте произвольный вопрос до звонка. Это локальный поиск по 87 вопросам и 88 справкам. В разговоре его можно отключить отдельно от опыта персоны. В других специальностях этот банк не работает. Голос использует лимиты Codex.
 
-[Скачать текстовую слепую проверку](https://raw.githubusercontent.com/paladonly/dot-persona/codex/rag-1c/benchmarks/rag-1c/blind.html) · [Результаты голосового сравнения](Проверки.md). Сохраните HTML локально и открывайте результаты после оценки.
+[Скачать текстовую слепую проверку](https://raw.githubusercontent.com/paladonly/dot-persona/codex/rag-1c/benchmarks/rag-1c-v0121/blind.html) · [Результаты голосового сравнения](Проверки.md). Сохраните HTML локально и открывайте результаты после оценки.
+
+В версии 0.12.1 слабый сигнал ждёт паузы в речи, при продолжении вопроса выбор уточняется. Уже отправленную справку отозвать нельзя. [Проверка новых формулировок и оставшиеся ошибки](https://github.com/paladonly/dot-persona/blob/codex/rag-engine/benchmarks/transfer/README.md).
 
 ## Codex Live
 
@@ -12,7 +14,7 @@
 
 Персональный голосовой помощник для согласованных встреч. Опишите специалиста, его проекты, задачу на встречу и манеру речи. Во время звонка собеседник слышен из выбранной вкладки, а вы слышите подсказку в наушниках и видите её в оверлее. Можно пользоваться любым профилем. В комплекте три примера — Python, 1С и управление продуктом.
 
-**Экспериментальная версия 0.12.0.** Ветка [codex/cli-live](https://github.com/paladonly/dot-persona/tree/codex/cli-live) служит основой для сравнения с тематическим поиском. В поставке нет локальных нейросетей. Для голоса и подготовки через Codex нужен установленный [Codex CLI](https://developers.openai.com/codex/cli/) со входом через ChatGPT. Приложение использует лимиты аккаунта. Доступ к экспериментальному голосовому протоколу зависит от CLI и аккаунта.
+**Экспериментальная версия 0.12.1.** Ветка [codex/cli-live](https://github.com/paladonly/dot-persona/tree/codex/cli-live) служит основой для сравнения с тематическим поиском. В поставке нет локальных нейросетей. Для голоса и подготовки через Codex нужен установленный [Codex CLI](https://developers.openai.com/codex/cli/) со входом через ChatGPT. Приложение использует лимиты аккаунта. Доступ к экспериментальному голосовому протоколу зависит от CLI и аккаунта.
 
 ![Рабочее окно голосового помощника](guide/16-python-home.png)
 
