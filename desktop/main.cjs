@@ -1,0 +1,147 @@
+const {app, BrowserWindow, ipcMain, dialog, shell, globalShortcut, screen}=require('electron');
+const {spawn}=require('node:child_process');
+const path=require('node:path');
+const fs=require('node:fs');
+const {createInterface}=require('node:readline');
+const {randomBytes}=require('node:crypto');
+const root=path.join(__dirname,'..');
+const smoke=process.argv.includes('--persona-smoke');
+const isTesting=smoke||process.argv.includes('--persona-test');
+const product='Dot Persona';
+app.setName(product);
+app.setAppUserModelId('DotPersona.Desktop');
+if(isTesting) app.setPath('userData',path.join(root,'runtime','test-electron'));
+if(smoke) app.commandLine.appendSwitch('mute-audio');
+app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.disableHardwareAcceleration();
+let main, overlay, service, origin, token, lastOverlay, leaving=false;
+const FILES=path.join(root,'static');
+const icon=path.join(FILES,'icon.ico');
+function child(){
+ const installed=path.join(root,'runtime','python','python.exe');
+ const py=installed;
+ if(!fs.existsSync(py)) throw new Error('В комплекте не найден Python 3.12.');
+ const env={...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1'};
+ for(const k of Object.keys(env))if(k.startsWith('OPENAI_')||['PYTHONPATH','PYTHONHOME','PERSONA_DATA'].includes(k))delete env[k];
+ if(isTesting)env.PERSONA_DATA=path.join(root,'runtime','desktop-test-data');
+ service=spawn(py,['-u','-X','utf8','server.py',...(isTesting?['--test']:[])],{cwd:root,env,windowsHide:true,stdio:['pipe','pipe','pipe']});
+ service.stderr.on('data',d=>{if(isTesting)process.stderr.write(d)});
+ service.on('exit',()=>{if(!leaving)fail('Локальный процесс завершён. Откройте Dot Persona заново.')});
+ return new Promise((ok,no)=>{
+  service.once('error',no);
+  const timeout=setTimeout(()=>no(new Error('Локальный сервер не ответил за минуту.')),60000);
+  const rl=createInterface({input:service.stdout});
+  rl.on('line',line=>{
+   try{
+    const msg=JSON.parse(line);
+    if(!/^127\.0\.0\.1:\d+$/.test(msg.address)||!msg.token)return;
+    clearTimeout(timeout);origin='http://'+msg.address;token=msg.token;ok();
+   }catch{}
+  });
+ });
+}
+function fail(text){if(leaving)return;leaving=true;if(isTesting)console.error(text);else dialog.showErrorBox(product,text);app.exit(1)}
+function send(target,channel,payload){if(target&&!target.isDestroyed())target.webContents.send(channel,payload)}
+function locked(win){
+ win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+ win.webContents.on('will-navigate',e=>e.preventDefault());
+ win.webContents.on('will-attach-webview',e=>e.preventDefault());
+ win.setMenu(null);
+}
+function options(pip){
+ return {show:false,icon,title:product,autoHideMenuBar:true,backgroundColor:pip?'#151922':'#f6f7fa',
+    webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,
+     sandbox:true,nodeIntegration:false,webSecurity:true,backgroundThrottling:false,spellcheck:false,
+     partition:'persona-temp',devTools:!app.isPackaged}};
+}
+async function toggle(show){
+ if(overlay&&!overlay.isDestroyed()){if(!show){overlay.close();return}if(!smoke)overlay.showInactive();return}
+ if(!show)return;
+ const area=screen.getDisplayMatching(main.getBounds()).workArea;
+ const w=Math.min(448,area.width-22),h=Math.min(590,area.height-40);
+ overlay=new BrowserWindow({...options(true),frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:true,
+    x:area.x+area.width-w-18,y:area.y+22,width:w,height:h,minHeight:262,minWidth:348,maxWidth:950});
+ locked(overlay);
+ overlay.setAlwaysOnTop(true,'floating');
+ overlay.on('closed',()=>{overlay=null;send(main,'action','pip-closed')});
+ overlay.on('ready-to-show',()=>{if(overlay&&!smoke)overlay.showInactive()});
+ await overlay.loadURL(origin+'/?view=overlay');
+}
+function command(n){return (e,...args)=>{if(main&&e.sender===main.webContents)return n(...args);throw new Error('Denied')}}
+function bind(){
+ ipcMain.handle('auth',command(()=>token));
+ ipcMain.handle('help',command(async()=>{
+   if(isTesting)return;
+   const guide=app.isPackaged?path.join(path.dirname(process.execPath),'Как пользоваться.html'):path.join(root,'guide.html');
+   if(!fs.existsSync(guide))throw Error('Руководство недоступно.');
+   const error=await shell.openPath(guide);
+   if(error)throw Error('Не удалось открыть руководство.');
+ }));
+ ipcMain.handle('visit',command(async url=>{
+   let u=new URL(url);
+   if(u.origin===origin&&u.pathname==='/capture.html'&&/^#[a-zA-Z0-9_-]+$/.test(u.hash)){
+     if(!isTesting)await shell.openExternal(u.href);
+   }else if(u.protocol==='https:'&&!u.port&&/^(?:(?:[a-z0-9-]+\.)*(?:1c\.ru|1c-dn\.com|postgresql\.org|rabbitmq\.com|redis\.io)|learn\.microsoft\.com|docs\.aws\.amazon\.com|developer\.mozilla\.org|kafka\.apache\.org|help\.openai\.com|platform\.openai\.com|developers\.openai\.com)$/.test(u.hostname)&&!u.username&&!u.password){
+     if(!isTesting)await shell.openExternal(u.href);
+   }else throw Error('Адрес вне списка разрешённых источников.');
+ }));
+ ipcMain.handle('overlay',command(toggle));
+ ipcMain.on('pip-state',(e,m)=>{if(main&&e.sender===main.webContents){lastOverlay=m;send(overlay,'pip-state',m)}});
+ ipcMain.on('pip-cmd',(e,cmd,value)=>{
+  if(!overlay||overlay.isDestroyed()||e.sender!==overlay.webContents)return;
+  if(cmd==='refresh')send(overlay,'pip-state',lastOverlay);
+  else if(cmd==='alpha')overlay.setOpacity(Math.max(.45,Math.min(1,Number(value)||1)));
+  else if(cmd==='compact')overlay.setSize(overlay.getSize()[0],value?293:Math.min(590,screen.getDisplayMatching(overlay.getBounds()).workArea.height-40));
+  else if(cmd==='close')overlay.close();
+  else if(cmd==='main'){main.show();main.focus()}
+  else if(['mute','stop','replay','pause','next','cut','expand'].includes(cmd))send(main,'action',cmd);
+ });
+ ipcMain.handle('keys',command((on,live)=>{
+   globalShortcut.unregisterAll();
+   if(!on||isTesting)return [];
+   const missing=[];
+   for(const [key,act] of Object.entries({'F8':'repeat-q','F9':'cut','F10':'replay','Control+F8':'expand','Control+F9':'mute'})){
+    if(live&&['repeat-q','expand'].includes(act))continue;
+    try{if(!globalShortcut.register(key,()=>send(main,'action',act)))missing.push(key)}catch{missing.push(key)}
+   }
+   return missing;
+ }));
+ ipcMain.handle('export',command(async docs=>{
+   if(isTesting)return '';
+   const pick=await dialog.showOpenDialog(main,{title:'Куда сохранить открытые копии материалов',properties:['openDirectory','createDirectory']});
+   if(pick.canceled)return '';
+   const dir=path.join(pick.filePaths[0],'Dot Persona '+new Date().toISOString().slice(0,10)+' '+randomBytes(3).toString('hex'));
+   fs.mkdirSync(dir);
+   for(const [name,value] of Object.entries(docs).slice(0,25)){
+     if(!/^[А-Яа-яЁё\w .·-]+\.md$/.test(name)||typeof value!=='string') continue;
+     fs.writeFileSync(path.join(dir,name),value,{encoding:'utf8',flag:'wx'});
+   }
+   await shell.openPath(dir);
+   return dir;
+ }));
+}
+async function start(){
+ main=new BrowserWindow({...options(false),width:1300,height:875,minWidth:900,minHeight:610,titleBarStyle:'hidden',
+        titleBarOverlay:{color:'#f9fafc',symbolColor:'#222939',height:36}});
+ locked(main);
+ const speakers=(wc,perm)=>!!main&&!main.isDestroyed()&&wc===main.webContents&&perm==='speaker-selection'&&
+        !!origin&&main.webContents.getURL()===origin+'/';
+ main.webContents.session.setPermissionRequestHandler((wc,perm,cb)=>cb(speakers(wc,perm)));
+ main.webContents.session.setPermissionCheckHandler(speakers);
+ main.once('ready-to-show',()=>{if(!smoke)main.show()});
+ main.on('closed',()=>app.quit());
+ await Promise.all([child(),main.loadFile(path.join(FILES,'loading.html'))]);
+ if(leaving)return;
+ bind();
+ await main.loadURL(origin+'/');
+ if(smoke)await require('./smoke.cjs')(main,()=>overlay,root,app);
+}
+app.on('before-quit',()=>{leaving=true;globalShortcut.unregisterAll();if(service&&service.stdin.writable)service.stdin.end('q')});
+app.on('window-all-closed',()=>app.quit());
+if(!app.requestSingleInstanceLock()){app.quit()}
+else{
+ app.on('second-instance',()=>{if(main){main.restore();main.show();main.focus()}});
+ app.whenReady().then(start).catch(e=>fail(String(e.message)));
+}

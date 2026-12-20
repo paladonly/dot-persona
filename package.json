@@ -1,0 +1,24 @@
+{
+  "name": "dot-persona",
+  "version": "0.9.0",
+  "private": true,
+  "description": "Персональная подготовка и голосовые подсказки для специалиста",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "build": "node build.cjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.0",
+    "lucide-react": "^0.563.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.27.0",
+    "typescript": "^5.9.0"
+  }
+}

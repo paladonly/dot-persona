@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Dot Persona · Первые шаги</title>
+<link rel="icon" href="guide/mark.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#242939;background:#f7f8fb;font:16px/1.6 "Segoe UI",sans-serif}header,main,footer{max-width:1070px;margin:auto;padding:28px 30px}
+header{display:flex;align-items:center;font-size:21px;font-weight:700;gap:12px;letter-spacing:-.4px}nav{margin-left:auto;display:flex;gap:24px;flex-wrap:wrap;font-size:14px}a{color:#5943bf;text-underline-offset:3px}nav a{text-decoration:none}a:hover{text-decoration:underline}
+section{padding:42px 0;border-top:1px solid #dfe4ee}.intro, .pair{display:grid;grid-template-columns:1.55fr 1fr;gap:48px;align-items:center}
+.intro{padding:2px 0 46px;border:0}h1{font-size:clamp(34px,4.7vw,53px);letter-spacing:-1.7px;line-height:1.12;margin:18px 0 25px}h2{font-size:29px;letter-spacing:-.7px;margin:0 0 13px}h3{font-size:19px;margin:0 0 9px}p,li{color:#47526a}strong{color:#21263b}
+small,footer,figcaption{color:#64708a;font-size:13px}.badge{display:inline-block;background:#e4f6ed;color:#0e795c;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:700}
+figure{margin:0;text-align:center}figcaption{padding:8px}figure img{width:100%;border-radius:16px;box-shadow:0 10px 32px #1e294017;display:block}.intro img{max-width:333px;margin:auto}.pair img{max-width:400px;margin:auto}
+strong{font-weight:620}ol{padding-left:22px}li{margin:8px 0;padding-left:4px}li::marker{font-weight:700;color:#5d4add}
+.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}.box,.warning{padding:22px;border-radius:16px;border:1px solid #e1e3ef;background:white;font-size:15px}.box p{margin:0}
+.warning{background:#f2effe;color:#412e94;margin:18px 0}.warning strong{color:#39288b}
+details{margin-top:16px;background:white;border-radius:12px;padding:14px 18px;border:1px solid #e2e4ed}summary{cursor:pointer;font-weight:650}details figure{margin:15px 0}kbd{display:inline-block;padding:1px 5px;border:1px solid #d4d7e6;background:white;border-radius:5px;color:#44476a}
+footer{padding-top:0}ul{padding-left:20px}
+@media(max-width:750px){header{flex-wrap:wrap}nav{width:100%;gap:16px}.intro,.pair,.boxes{grid-template-columns:1fr;gap:17px}main{padding-top:6px}section{padding:27px 0}.intro img{max-width:270px}li,p{font-size:15px}}
+</style></head>
+<body>
+<header><img width="39" src="guide/mark.svg" alt="">Dot Persona<nav><a href="#start">Запуск</a><a href="#resume">Память</a><a href="#call">Звонок</a><a href="#api">GPT-Live</a></nav></header>
+<main>
+<section class="intro" id="start">
+<div><span class="badge">Первый запуск без API</span>
+<h1>Проверьте подсказки<br>до встречи</h1>
+<ol>
+<li>Откройте <strong>Dot Persona.exe</strong> и подключите наушники. В настройках нажмите «Послушать».</li>
+<li>В разделе <strong>Разговор</strong> запустите пример и включите оверлей. Прозвучит вопрос про интернет-магазин на 1С.</li>
+<li>Нажмите <strong>Следующий</strong>. Теперь облако запрещено. Сравните, как изменился ответ.</li>
+<li>Напишите свой вопрос внизу чата. Локальная модель составит отдельный черновик.</li>
+</ol>
+<p>Примеры воспроизводятся без микрофона. Для них подготовлены учебные подсказки. Введённые вопросы и настоящие звонки обрабатываются отдельно.</p>
+</div>
+<figure><img src="guide/08-overlay.png" alt="Разговор про производительность 1С и разделение сервисов"><figcaption>Оверлей поверх окна разговора</figcaption></figure>
+</section>
+<section id="resume">
+<h2>Соберите свою персону</h2>
+<p>В меню профиля выберите <strong>Создать персону</strong>. Укажите роль, задачу на встречу и манеру речи. Прикрепите резюме и поставьте рядом с ним флажок «Резюме». Техническую документацию оставьте без флажка.</p>
+<div class="warning"><strong>Как оформить проект</strong><br>Проект «Маяк» — интернет-магазин. Я отвечал за обмен заказами. Аналитик Ирина описывала правила резерва. Когда после таймаута возникли дубли, я добавил проверку внешнего ключа.<br><small>Это вымышленный пример. Для своей персоны укажите реальные факты и результаты.</small></div>
+<p>Сохраните профиль и откройте <strong>Подготовку</strong>. Краткий режим собирает материалы сразу. Обычный и подробный дополнительно запускают самостоятельную репетицию.</p>
+<div class="boxes">
+<div class="box"><h3>На компьютере</h3><p>Профиль, вложения, встроенные материалы и локальная справка 1С. Сеть и ключ не требуются.</p></div>
+<div class="box"><h3>Открытые источники</h3><p>Приложение сверяется со страницами 1С и Microsoft по встроенным адресам. Без оплаты API.</p></div>
+<div class="box"><h3>Astra и веб-поиск</h3><p>Поиск по публичным темам, интервью и критика с учётом вашего опыта. Нужны API-кредиты и согласие.</p></div>
+</div>
+<p>В разговоре GPT-Live слышит вопрос напрямую. Когда речь заходит о прошлом опыте, ему можно передать выдержку из резюме. Технические разборы и тренировочные ответы остаются в материалах. Отключите «Учитывать опыт», чтобы проверить поведение без памяти.</p>
+<details><summary>Посмотреть окно подготовки</summary><figure><img src="guide/04-preparation.png" alt="Вкладки документов и разбор вымышленного резюме"></figure></details>
+</section>
+<section id="call" class="pair">
+<div><h2>Подключите звонок</h2>
+<ol>
+<li>Откройте встречу в Chrome или Edge. Согласуйте с участниками захват и выбранную обработку речи.</li>
+<li>В приложении выберите режим и нажмите <strong>Подключить вкладку</strong>. В браузере выберите вкладку звонка и включите передачу её звука. Для собственных реплик разрешите доступ к микрофону.</li>
+<li>Оставьте страницу подключения открытой. Дождитесь статуса «Слушаю». Проверьте раздельные индикаторы собеседника и микрофона.</li>
+<li>Закончив, нажмите <strong>Стоп</strong>. Текст останется в истории, только если его сохранить.</li>
+</ol></div>
+<figure><img src="guide/11-browser.png" alt="Страница подключения вкладки и выбора микрофона"><figcaption>Браузер может запросить передачу изображения. Кадры не читаются и не пересылаются.</figcaption></figure>
+</section>
+<section>
+<h2>Управление во время разговора</h2>
+<div class="pair">
+<div><p><kbd>F9</kbd> прерывает локальный голос или ненадолго приглушает Live. <kbd>F10</kbd> повторяет ответ голосом Windows. <kbd>Ctrl</kbd> + <kbd>F9</kbd> включает или выключает озвучку.</p>
+<p>Перетаскивайте оверлей за шапку. Кнопка «Аа» меняет прозрачность и размер текста. Крестик только скрывает окно.</p></div>
+<figure><img src="guide/09-mini.png" alt="Компактный оверлей с последней подсказкой"></figure>
+</div>
+</section>
+<section id="api"><h2>Когда понадобится GPT-Live</h2>
+<p>В бесплатной репетиции работает небольшая локальная модель. Она может ошибаться и придумывать детали платформы. Для настоящего голосового режима нужен доступ к OpenAI API.</p>
+<ol><li>Проверьте в ChatGPT → Settings → Billing, доступен ли <a href="https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions">грант API для Pro</a>. После активации проверьте остаток в выбранной организации. Приложение не активирует грант автоматически.</li>
+<li>Добавьте <a href="https://platform.openai.com/api-keys">API-ключ</a> в настройки приложения. Ключ действует до закрытия. Подключение Astra и разрешение поиска задаются отдельно.</li>
+<li>В «Разговоре» выберите GPT-Live и задайте небольшой лимит времени. Для первой пробы удобно выбрать одну минуту. Подтвердите обработку речи и расход API только при согласии и наличии средств.</li></ol>
+<div class="warning"><strong>Пауза звука оставляет сеанс активным.</strong> Для остановки тарификации завершите подключение. Таймер не ограничивает сумму списания. Сверьте <a href="https://developers.openai.com/api/docs/pricing">действующие цены</a> перед звонком.</div>
+</section>
+<section><h2>Если что-то пошло не так</h2>
+<details><summary>Вкладка открылась в другом браузере</summary><p>До подключения звука нажмите в приложении «Новая ссылка для другого браузера». Вставьте её в адресную строку браузера со звонком. Она действует три минуты. Предыдущая отключается. Не отправляйте ссылку другим участникам.</p></details>
+<details><summary>Мои слова попадают в дорожку собеседника</summary><p>Наденьте наушники и отключите мониторинг микрофона в конференции. Собеседник определяется по вкладке, ваши реплики — по микрофону. Люди внутри одной дорожки не разделяются.</p></details>
+<details><summary>Подсказка появляется только текстом</summary><p>Проверьте устройство вывода, громкость и кнопку звука. Для локальных черновиков чтение первой фразы включается отдельно. При включённом приглушении ассистент замолкает, когда вы говорите.</p></details>
+<details><summary>Какие данные остаются после звонка</summary><p>Приложение не записывает аудио на диск. Профиль, подготовка и сохранённый вручную текст защищены для текущей учётной записи Windows. Экспортированные документы открыты. В Live звук вкладки передаётся OpenAI. При включённой памяти передаются избранные факты и текст ваших реплик. В облачной подготовке используются данные профиля и фрагменты вложений. Действуют <a href="https://developers.openai.com/api/docs/guides/your-data">правила обработки данных API</a>.</p></details>
+</section>
+</main><footer>Dot Persona · Windows x64 · 0.9 · Прототип для согласованных разговоров и репетиций</footer>
+</body></html>

@@ -1,0 +1,31 @@
+export type FileData={name:string;text:string;bio:boolean}
+export type Profile={id?:string;name:string;role:string;bio:string;instructions:string;style:string;meeting:string;files:FileData[];updated?:string}
+export type Row={id:string;name:string;role:string;updated:string;owner:string;duration:number;title:string;mode:string}
+export type Prep={updated:string;depth:string;mode:string;docs:Record<string,string>;topics:string[];sources:string[];rounds:any[];done:boolean}
+export type Job={id:string;stage:string;percent:number;error?:boolean}
+export type Status={ready:boolean;voice:boolean;platform:string;docs:number;asr:string;llm:boolean;search:boolean;cloud:boolean;topics:number;demo:string[];job?:Job}
+export type Tip={title:string;cue:string;points:string[];links:{title:string;url:string}[];docs:{title:string;summary:string;syntax:string}[];kind:string}
+export type Speaker='guest'|'me'|'assistant'|'note'
+export type Line={who:Speaker;text:string;time:string;tip?:Tip;ms?:number;turn?:number;draft?:boolean;start?:number;end?:number}
+export type Mode='local'|'live'|'demo'
+export type Stage='ready'|'pairing'|'connecting'|'listening'|'paused'|'ended'
+export type Preferences={volume:number;speed:number;voice:number;mute:boolean;delay:number;recall:boolean;expert:boolean;web:boolean;minutes:number;keys:boolean;interrupt:boolean;device:string;draftVoice:boolean;eagerness:string;pace:string}
+export const defaults:Preferences={volume:.66,speed:1.28,voice:0,mute:false,delay:.39,recall:true,expert:false,web:false,minutes:15,keys:true,interrupt:true,device:'',draftVoice:false,eagerness:'medium',pace:'fast'}
+export type Meter=[number,number,number]
+export type View={stage:Stage;mode:Mode;lines:Line[];thinking:boolean;seconds:number;meters:Meter;prefs:Preferences;name:string;error:string}
+export const blank=():Profile=>({name:'',role:'Ведущий разработчик 1С',bio:'',instructions:'',style:'Коротко, от первого лица, на русском языке.',meeting:'',files:[]})
+export function clock(n:number){return [Math.floor(n/3600), Math.floor(n%3600/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')}
+export function now(){return new Date().toLocaleTimeString('ru-RU',{hour12:false})}
+export function date(t:string){return new Date(t).toLocaleString('ru-RU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+export const active=(stage:Stage)=>!['ready','ended'].includes(stage)
+export const phase:Record<Stage,string>={ready:'Готов к запуску',pairing:'Выбор вкладки',connecting:'Подключение',listening:'Слушаю',paused:'Пауза',ended:'Завершено'}
+export const labels:Record<Speaker,string>={guest:'Собеседник',me:'Вы',assistant:'Dot Persona',note:'Заметка'}
+export const modes:Record<Mode,string>={live:'GPT-Live',local:'На компьютере',demo:'Демонстрация'}
+declare global{
+ interface Window {desktop:{
+ help():Promise<void>;
+ auth():Promise<string>;visit(url:string):Promise<void>;keys(flag:boolean,live?:boolean):Promise<string[]>;overlay(show:boolean):Promise<void>;
+ push(s:View):void;onAction(f:(cmd:string)=>void):()=>void;exportDocs(docs:Record<string,string>):Promise<string>;
+ command(cmd:string,val?:number|boolean):void;onState(f:(view:View)=>void):()=>void
+ }}
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подключить звук · Dot Persona</title><link rel="icon" href="/mark.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 'Segoe UI',sans-serif;color:#14243b;min-height:100vh;display:grid;place-items:center;background:radial-gradient(at 25% 0%,#ebeaff,transparent 58%),#f7f8fb}
+main{width:min(92vw,535px);padding:36px 40px;border-radius:26px;background:white;border:1px solid #e6e9f4;box-shadow:0 12px 48px #2c31520e}
+header{display:flex;align-items:center;font-size:19px;font-weight:650;gap:12px}header span{margin-left:auto;font-size:12px;background:#eeeff6;color:#535d70;padding:5px 13px;border-radius:20px} header span.on{background:#e5f7ef;color:#07794c}
+h1{font-size:27px;line-height:1.26;letter-spacing:-.7px;margin:28px 0 12px}p{color:#4d5972;margin:0 0 22px}
+small{font-size:13px;color:#667287;display:block;margin-top:18px}button{cursor:pointer;min-height:46px;color:white;background:#5845d7;border:0;border-radius:12px;font:600 15px 'Segoe UI';width:100%;margin-top:8px}button:hover{background:#4934c7}button:disabled{opacity:.45;cursor:default}
+label{display:flex;align-items:center;gap:8px;padding:12px 0}input{width:18px;height:18px;accent-color:#5345cf;margin:0}select{max-width:100%;width:100%;font:inherit;padding:8px;border:1px solid #ced3df;border-radius:8px;background:white;color:#263957}
+#finish{background:#b22b47}#err{font-size:14px;color:#b72f44;margin:8px 0}meter{width:100%;height:14px}#meters{font-size:13px;margin:16px 0}#meters div{display:grid;grid-template-columns:104px auto;align-items:center;margin-top:10px}
+</style></head>
+<body><main><header><img src="/mark.svg" width="36" alt="">Dot Persona <span id="badge">Подключение</span></header>
+<h1 id="title">Выберите вкладку звонка</h1>
+<p id="info">В окне браузера выберите вкладку со встречей и включите передачу звука вкладки. Окно или весь экран не подходят.</p>
+<section id="setup">
+<label><input id="mic" type="checkbox" checked>Различать мои реплики по микрофону</label>
+<select id="device" aria-label="Микрофон"><option value="">Микрофон по умолчанию</option></select>
+<small id="privacy"></small><div id="err" role="alert"></div>
+<button id="start" disabled>Выбрать вкладку со звуком</button>
+</section>
+<section id="meters" hidden><div>Собеседник <meter id="guestLevel" max="1"></meter></div><div id="yourRow">Вы <meter id="myLevel" max="1"></meter></div></section>
+<button id="finish" hidden>Остановить передачу звука</button>
+<small id="bottom">Работает в Chrome и Edge. Браузер может запросить передачу видео. Кадры не читаются и не пересылаются.</small>
+</main><script src="/capture.js" defer></script></body></html>

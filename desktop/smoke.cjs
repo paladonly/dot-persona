@@ -1,0 +1,92 @@
+/* Hidden integration test of our own renderer only. Backend test mode forbids paid requests. */
+const path=require('node:path');
+const fs=require('node:fs');
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+module.exports=async function smoke(win,getOverlay,root,app){
+ const out=path.join(root,'runtime','screens');
+ fs.mkdirSync(out,{recursive:true});
+ const issues=[];
+ win.webContents.on('console-message',details=>{if(details.level==='error'){issues.push(details.message);console.log('error',details.message)}});
+ const run=(s,w=win)=>w.webContents.executeJavaScript(s,true);
+ const wait=async(s,ms=12000,w=win)=>{
+   const start=Date.now();
+   while(Date.now()-start<ms){if(await run('Boolean('+s+')',w))return;await nap(90)}
+   throw Error('Timeout '+s+': '+String(await run('document.body.innerText',w)).slice(0,800));
+ };
+ const test=x=>'document.querySelector(\'[data-testid="'+x+'"]\')';
+ const click=async x=>{await wait(test(x)+' && !'+test(x)+'.disabled');await run(test(x)+'.click()');await nap(110)};
+ const shot=async(name,w=win)=>{
+   await w.webContents.insertCSS('*{transition:none!important}');
+   await run('document.fonts.ready.then(()=>true)',w);
+   w.webContents.invalidate();await nap(name==='07-dialogue'||name==='09-mini'?1250:270);
+   const bmp=await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
+   const data=bmp.toPNG();
+   if(!data.length)throw Error('Empty image');
+   fs.writeFileSync(path.join(out,name+'.png'),data);
+ };
+ try{
+   await wait(test('demo')+' && !'+test('demo')+'.disabled',55000);
+   console.log('ready');await shot('01-call');
+   win.setSize(928,633);await shot('02-small');win.setSize(1300,875);
+   await click('nav-persona');await shot('03-profile');
+   await click('nav-prep');await click('prepare');
+   await wait('document.querySelector(".paper")');
+   await shot('04-preparation');console.log('prepared');
+   await click('nav-settings');await shot('05-settings');
+   await click('nav-call');await click('connect');await wait('document.querySelector("dialog")');
+   if(!await run(test('start-capture')+'.disabled'))throw Error('No consent gate');
+   await shot('06-consent');await run('document.querySelector("dialog .square").click()');
+   await click('overlay');
+   for(let i=0;i<80&&!getOverlay();i++)await nap(100);
+   const floating=getOverlay();
+   if(!floating||!floating.isAlwaysOnTop())throw Error('no always-on-top');
+   await wait('document.querySelector(".overlay footer")',7000,floating);
+   await click('demo');await wait('document.querySelectorAll(".entry.assistant").length>=2',33000);
+   await wait('document.body.innerText.includes("резерв")',10000,floating);
+   console.log('captions OK');
+   await run('document.querySelectorAll(".entry.assistant details")[1].open=true');
+   await shot('07-dialogue');await shot('08-overlay',floating);
+   await run('Array.from(document.querySelectorAll("header button"))[1].click()',floating);
+   await shot('09-mini',floating);
+   await click('next');
+   await wait('document.body.innerText.includes("внутри контура")',22000);
+   await click('pause');await wait('document.body.innerText.includes("Продолжить")');await click('pause');
+   await click('stop');
+   await click('save-meeting');await wait('document.body.innerText.includes("Сохранено")');
+   await click('nav-history');await wait('document.querySelector(".historylist button")');
+   await run('document.querySelector(".historylist button").click()');
+   await wait('document.body.innerText.includes("внутри контура")');
+   await shot('10-history');
+   await click('nav-call');
+   await click('overlay');await click('online');await click('connect');
+   await wait('document.querySelector(".keyline")');
+   await click('nav-call');await click('offline');
+   await run('(()=>{const input=document.querySelector(".ask input");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,"Как выявить узкое место при продаже последней единицы товара?");input.dispatchEvent(new Event("input",{bubbles:true}))})()');
+   await wait('!document.querySelector(".ask button").disabled');
+   await run('document.querySelector(".ask button").click()');
+   await wait('document.querySelector(".guest .what")?.innerText.includes("выявить узкое место")');
+   await wait('document.querySelector(".assistant .what")?.innerText.length > 30',45000);
+   if(!await run('document.querySelector(".assistant .author").innerText.includes("Черновик")'))throw Error('Typed question served from demo examples');
+   await click('stop');
+   await click('save-meeting');await wait('document.body.innerText.includes("Сохранено")');
+   await click('nav-persona');
+   await click('profiles');
+   await wait('document.querySelector("dialog .primary")');
+   await run('document.querySelector("dialog .primary").click()');
+   await wait('document.querySelector(".field input")?.value===""');
+   await run('(()=>{const input=document.querySelector(".field input");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,"Тестовая персона");input.dispatchEvent(new Event("input",{bubbles:true}))})()');
+   await run('(()=>{const d=new DataTransfer();d.items.add(new File(["Проект Альфа. Ирина отвечает за данные."],"resume.txt",{type:"text/plain"}));const f=document.querySelector("input[type=file]");f.files=d.files;f.dispatchEvent(new Event("change",{bubbles:true}))})()');
+   await wait('document.querySelector(".file")');
+   await run('document.querySelector(".file .check input").click()');
+   await click('save-profile');
+   await wait('document.querySelector(".profile").innerText.includes("Тестовая") && document.querySelector(".file .check input").checked');
+   await click('nav-history');
+   await wait('document.body.innerText.includes("Пока нет сохранённых")');
+   await click('profiles');await wait('document.querySelector(".profiles")');
+   await run('Array.from(document.querySelectorAll(".profiles button")).find(b=>b.innerText.includes("Пример")).click()');
+   await wait('document.querySelector(".historylist")');
+   if(issues.length)throw Error(issues.join(','));
+   console.log('OK: desktop, overlay, demo, controls, prep, history, consent, live key gate, local draft, form save, resume import, profile isolation');
+   app.quit();
+ }catch(e){console.error(String(e));await shot('failure').catch(()=>{});process.exitCode=2;app.quit()}
+}
