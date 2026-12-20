@@ -1,4 +1,4 @@
-"""Build the Windows application with the shared, verified 0.9.0 / 0.10.0 runtime. No network calls."""
+"""Build the Windows application with the shared, verified 0.9.0 / 0.10.x runtime. No network calls."""
 import argparse
 import hashlib
 from pathlib import Path, PurePosixPath
@@ -9,10 +9,11 @@ import zipfile
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / 'runtime'
 DIST = ROOT / 'dist' / 'Dot Persona'
-# The dependency set is identical in both releases. Keep the existing local marker valid.
+# The dependency set is identical in these releases. Keep the existing local marker valid.
 RUNTIME_MARKER = '2db68d43041ea1f382d9f7306c280b639cb900a4ea6717bd9301bee3e8daf29c'
 ACCEPTED_DIGESTS = {
     RUNTIME_MARKER,  # 0.9.0
+    '09a925eba02df7e2fd44a59c2162f735350dac027df1f240a8f9dcee02c8a710',  # 0.10.1
     '5b9d9cd0d053756282729c4f3797c7144667875c75e6dd35e33aa31eafaea54f',  # 0.10.0
 }
 PY_FILES = (
@@ -24,6 +25,7 @@ PUBLIC_FILES = {
     'README.md': 'Начало работы.md', 'Проверки.md': 'Проверки.md',
     'THIRD_PARTY.md': 'Компоненты.md', 'guide.html': 'Как пользоваться.html',
     'handoff/ASTRA_GPT_LIVE.md': 'ASTRA_GPT_LIVE.md', 'handoff/LIVE_TEST.html': 'LIVE_TEST.html',
+    'handoff/timings.py': 'timings.py',
 }
 BINARY_FOLDERS = ('python', 'llama', 'models', 'vendor')
 
@@ -47,7 +49,7 @@ def runtime_path(name):
 def restore(archive):
     with archive.open('rb') as handle:
         if hashlib.file_digest(handle, 'sha256').hexdigest() not in ACCEPTED_DIGESTS:
-            raise ValueError('SHA-256 mismatch. Use the original Dot Persona 0.10.0 or 0.9.0 Windows x64 release ZIP.')
+            raise ValueError('SHA-256 mismatch. Use the original Dot Persona 0.10.1, 0.10.0 or 0.9.0 Windows x64 release ZIP.')
         handle.seek(0)
         with zipfile.ZipFile(handle) as z:
             for info in z.infolist():

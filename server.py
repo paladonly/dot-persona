@@ -185,6 +185,7 @@ class Meeting:
     def cancel(self):
         self.epoch+=1
         self.channels={}
+        self.practice.fragment=''
         for job in list(self.jobs):job.cancel()
         self.jobs.clear()
         self.pending=0
@@ -235,6 +236,7 @@ class Meeting:
                 if not text or self.epoch!=epoch:return
                 if remote:await self.analyze(text,False,t)
                 else:
+                    self.practice.fragment=''
                     self.practice.self_statements=[text]
                     await self.send('line',who='me',text=text,ms=millis()-t)
         finally:
@@ -263,7 +265,8 @@ class Meeting:
         ans=await asyncio.to_thread(handler.answer,text,force)
         if not ans:return
         self.turn+=1;self.tip=ans
-        await self.send('tip',tip=ans,turn=self.turn,ms=millis()-t,
+        if not force and not self.demo:self.last=ans['question']
+        await self.send('tip',tip=ans,turn=self.turn,ms=millis()-t,automatic=not force and not self.demo,
                         quiet=any(c.talking for c in self.channels.values()))
         if ans['kind']=='draft':
             self.speak=self.start_job(self.draft(ans,self.turn))

@@ -112,6 +112,13 @@ async function run(){
    assert.ok(first.voice_ms>100&&first.voice_ms<1800&&first.text_ms>=first.voice_ms);
    assert.ok(report.attempts[2].silence_5s);
    assert.deepEqual(Object.keys(first).sort(),['id','playback','run','silence_5s','text_ms','track','voice_ms']);
+   const py=path.resolve(__dirname,'../runtime/python/python.exe');
+   if(fs.existsSync(py)){
+     const md=require('node:child_process').execFileSync(py,['-X','utf8',path.resolve(__dirname,'timings.py'),await download.path()],{windowsHide:true,encoding:'utf8'});
+     assert.ok(md.includes('N1, A — подтверждены 5 секунд тишины'));
+     assert.ok(md.includes('S0 и X — 1, незавершённых A/B — 2'));
+     console.log('OK: real exported player journal → local Markdown timing tables');
+   }
    assert.deepEqual(errors,[]);
    console.log('OK: 3 profiles, 39 clips decoded, browser captured audio, manual marks, stop, N1, A/B order, responsive layout, JSON, no remote requests');
  } finally{await browser.close();}

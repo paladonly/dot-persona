@@ -48,7 +48,7 @@ export class Output {
    if(this.url)URL.revokeObjectURL(this.url)
    this.url='';this.analyzer?.disconnect();this.analyzer=undefined
  }
- async play(text:string,p:Preferences,assistant=true,started?:()=>void){
+ async play(text:string,p:Preferences,assistant=true,started?:()=>void,finished?:()=>void){
     this.stop()
     if(assistant&&p.mute)return
     const seq=this.serial
@@ -72,7 +72,7 @@ export class Output {
             ana.fftSize=512;node.connect(ana).connect(ctx.destination)
           }
        }
-       a.onended=()=>{if(this.serial===seq)this.stop()}
+       a.onended=()=>{if(this.serial===seq){this.stop();finished?.()}}
        a.onplaying=()=>{started?.()}
        await a.play()
     }catch{if(this.serial===seq)this.warning('Не удалось воспроизвести голос. Проверьте устройство вывода и русские голоса Windows.')}

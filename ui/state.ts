@@ -17,6 +17,7 @@ export class Store{
  thinking=false; warning=''; connectDialog=false; agreed=false; billing=false
  timer=0;generation=0;ttsBlocked=false
  lastTTS='';mic='';hasMic=false;lastNearAt=0
+ lastFact?:{at:number;finished:boolean}
  seq=0;lastProbe='';lastInputTime=0;lastSent=0;lastMutedAt=0
  currentCaption='';expanded=false
  historyEntry?:Row&{history:Line[]}
@@ -203,6 +204,7 @@ export class Store{
  }
  pause(){
     if(!['listening','paused'].includes(this.stage))return
+    this.lastFact=undefined
     const pause=this.stage!=='paused';this.stage=pause?'paused':'listening';this.send('pause',{pause})
     if(pause){this.cut();this.tester.stop();this.talking=[false,false];this.fake?.abort();this.demoBusy=false;this.levels=[0,0,0]}
     else if(this.mode!=='live')this.startTime=performance.now()-1000*this.seconds
@@ -307,9 +309,21 @@ export class Store{
     }
     if(m.type==='tip'){
        this.lastTurn=m.turn;this.thinking=false;this.ttsBlocked=false
+       const previous=this.lines.at(-2),last=this.lastFact
+       const at=performance.now()
+       const fact=this.mode==='local'&&m.automatic&&m.tip.kind==='fact'
+       const repeat=fact&&last&&at-last.at<6500&&this.lines.at(-1)?.who==='guest'&&
+           previous?.tip?.kind==='fact'&&previous.text===m.tip.cue
+       const marker:Store['lastFact']=fact?{at,finished:false}:undefined
+       this.lastFact=marker
        if(m.tip.cue){
+         // Two halves of a spoken question can retrieve the same fact. Keep both
+         // captions and one hint. Allow replay if the next phrase interrupted it.
+         if(repeat)this.lines=this.lines.filter(l=>l!==previous)
          this.add({who:'assistant',text:m.tip.cue,time:now(),turn:m.turn,ms:m.ms,tip:m.tip})
-         if(!this.prefs.interrupt||!m.quiet&&!this.talking.some(Boolean))this.out.play(m.tip.cue,this.prefs)
+         if(repeat&&last?.finished&&marker)marker.finished=true
+         else if(!this.prefs.interrupt||!m.quiet&&!this.talking.some(Boolean))
+             this.out.play(m.tip.cue,this.prefs,true,undefined,()=>{if(marker)marker.finished=true})
        }
     }
     if(m.turn===this.lastTurn){

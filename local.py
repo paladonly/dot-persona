@@ -7,6 +7,17 @@ import reference
 def cue(title,line,details=None,kind='scenario'):
     return dict(title=title,cue=line,points=details or [],links=[],kind=kind,docs=[],keys=[])
 
+# A short request for a decision can follow several statements split by local VAD.
+# Only the user's current, unfinished question goes here. Never ingest generated replies.
+FOLLOW_UP = re.compile(
+    r'^(?:(?:а|и|ну|тогда|теперь|итак|в таком случае|с учетом этого) )*'
+    r'(?:(?:что|как|с чего|где) (?:(?:тогда|мы|вы|будем|это|с этим|здесь|бы|нам|лучше|же) )*'
+    r'(?:дела\w*|сдела\w*|реши\w*|поступ\w*|предлож\w*|посовету\w*|порекоменду\w*|'
+    r'измен\w*|поменя\w*|провер\w*|нач\w*|уче\w*|выбер\w*|быть|действова\w*|исправ\w*|'
+    r'оцен\w*|реализ\w*|организ\w*|оптимизир\w*|объясни\w*|поможет|дальше)|'
+    r'считать это|како\w* (?:решение|вариант|подход|план|вывод|риски|шаги)|почему так)\b'
+)
+
 def constrained(q,previous):
     narrow=r'без (?:обла|интернет|внешн|cdn|си ди|публич|эс три|s3)|изолирован|закрыт.*(сет|контур)|нельзя.*(облак|cdn|интернет|s3)|запрещ|никак.*облак|облак.*нельзя|только (?:наши|локальн|свои)|нет (?:связи с )?интернет'
     image=r'медиа|картин|изображ|фот|файл|скан'
@@ -44,23 +55,29 @@ class Practice:
     def answer(self,text,force=False):
         text=fix(text)
         q=clean(text)
-        if not q or BLOCK.search(q):return None
+        if not q or BLOCK.search(q):
+            self.fragment=''
+            return None
         now=time.monotonic()
+        if force or now-self.last_at>=8:self.fragment=''
         if now-self.last_at>24:self.recent=[];self.fragment=''
         previous=' '.join(self.recent[-2:])
         if not force and SKIP.search(q):
             self.fragment=''
             return None
         if not force and not ('?' in text or ASK.search(q) or q.startswith(('с кем ','над чем ','кого ','кому ','считать ','тогда ','назовите ','приведите ','оптимизируй','спроектиру','расскаж','поясни','а если ','а с ','а при ','а как ','а результат','а трудност','а проблем'))):
-            if (self.pack!='1c' and len(q.split())>=3) or tags(q) or DOMAIN.search(q) or changed(q) or re.search(r'измен|теперь|вместо|сумм|ключ|прежн',q):
+            if (not self.examples and len(q.split())>=2) or tags(q) or DOMAIN.search(q) or changed(q) or re.search(r'измен|теперь|вместо|сумм|ключ|прежн',q):
                 self.recent.append(q)
                 self.recent=self.recent[-6:]
                 self.last_at=now
-                self.fragment=q
+                if self.examples:self.fragment=q
+                else:
+                    fragment=text.strip().rstrip(' .!?')
+                    self.fragment=(self.fragment+'. '+fragment if self.fragment else fragment)[-460:]
                 if self.examples:self.conv.process(text)
             return None
-        standalone_continuation=bool(re.match(r'^(что (?:тогда |будем |с этим )?делать|как (?:это )?решить|как поступить|что предложите|что посоветуете|считать это|как быть$|как бы вы поступили)',q))
-        if self.fragment and standalone_continuation and now-self.last_at<8:
+        joined=bool(self.fragment and len(text)<=220 and len(q.split())<=14 and FOLLOW_UP.match(q))
+        if joined:
             text=self.fragment+'. '+text
             q=clean(text)
         self.last_at=now
@@ -69,7 +86,7 @@ class Practice:
             if r is not None:
                 r['question']=text
                 r.setdefault('docs',[])
-                r['prior']=previous[-230:] if q.startswith(('а ','тогда ','и ','почему','каким','втор')) else ''
+                r['prior']=previous[-230:] if not joined and q.startswith(('а ','тогда ','и ','почему','каким','втор')) else ''
                 if self.self_statements and re.search('втор|перв|последн|эт[оу]|про него|упомян',q):
                     r['prior']+=' Последний ответ пользователя: '+self.self_statements[-1][:280]
                 self.recent.append(q)
