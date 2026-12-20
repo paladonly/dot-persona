@@ -1,15 +1,4 @@
-"""Make a single offline browser tab for the two Live QA runs. Only fictional prompts, no API."""
-import sys,os,base64,json,wave,io
-from pathlib import Path
-BASE=Path(__file__).resolve().parent
-ROOT=BASE.parent
-os.environ['PERSONA_DATA']=str(ROOT/'runtime'/'eval-data')
-sys.path.insert(0,str(ROOT))
-import paths,voice,numpy as np
-from memory import Recall,prepare_index
-from vault import clean_persona
-from brain import fix
-
+"""Fictional questions for the recorded Live QA suites. No model or audio dependencies."""
 BIO="""Проект «Вектор» — сеть магазинов. Я отвечал за обмен заказами с 1С. Аналитик Лида проверяла резервы. Архитектор Роман проектировал витрину. Публичные фотографии мы хранили в облаке и раздавали через внешний CDN. После повторной доставки заказа я добавил проверку внешнего ключа."""
 DATA=[
 ('S0','Проверка связи','Как проверить, тормозит запрос в 1С или он ждёт блокировку?'),
@@ -65,33 +54,3 @@ TRACKS={
  'open':('Менеджер продукта',PM_BIO,suite(PM_QUESTIONS)),
  '1c':('Ведущий разработчик 1С',BIO,DATA),
 }
-
-def render():
-    sp=voice.Speaker()
-    model=voice.Recognizer()
-    groups={}
-    try:
-      for track,(role,bio,questions) in TRACKS.items():
-        persona=clean_persona({'name':'QA','role':role,'bio':bio})
-        facts=Recall(persona,prepared={'fact_index':prepare_index(persona)})
-        clips=[];clock=100
-        groups[track]=clips
-        for ident,title,q in questions:
-            b=sp.wave(q,voice=0,rate=1)
-            raw=np.frombuffer(voice.from_wav(b),dtype='<i2')
-            active=np.where(np.abs(raw.astype('i4'))>327)[0]
-            cut=raw[max(0,active[0]-2000):active[-1]+1+1600]
-            last=int(np.where(np.abs(cut.astype('i4'))>327)[0][-1])+1
-            wav=io.BytesIO()
-            with wave.open(wav,'wb') as out:
-                out.setparams((1,2,16000,0,'NONE','none'));out.writeframes(cut.tobytes())
-            clips.append(dict(id=ident,topic=title,q=q,duration=round(len(cut)/16),last=round(last/16),sound=base64.b64encode(wav.getvalue()).decode('ascii')))
-            text=fix(model.decode(cut.astype('f')/32768.0))
-            hit=facts.lookup(text,live=True,now=clock)
-            print(track,ident,round(len(cut)/16000,2),text[:100],hit and hit['text'][:75],flush=True)
-            clock+=len(cut)/16000+6
-    finally:sp.close()
-    html=(BASE/'player.template.html').read_text(encoding='utf8')
-    (BASE/'LIVE_TEST.html').write_text(html.replace('__CLIPS__',json.dumps(groups,ensure_ascii=False,separators=(',',':'))),encoding='utf8')
-    print('S0-N1 duration',{k:sum(c['duration'] for c in v[:10])/1000 for k,v in groups.items()})
-if __name__=='__main__':render()

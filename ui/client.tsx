@@ -45,7 +45,7 @@ function Nav(){
        {key==='prep'&&s.status?.job&&s.status.job.percent>0&&s.status.job.percent<100&&<LoaderCircle className="spin"/>}
     </button>)}</nav>
     <button className="navitem help" onClick={()=>s.guard(()=>window.desktop.help())}><BookOpen/>Как пользоваться</button>
-    <div className="process"><span>{ready?<i className={'dot '+(s.status?.asr?'':'warn')}/>:<LoaderCircle className="spin"/>}{ready?s.status?.asr?'Распознавание готово':'Нет распознавания':'Загрузка моделей'}</span>
+    <div className="process"><span>{ready?<i className={'dot '+(s.status?.cloud?'':'warn')}/>:<LoaderCircle className="spin"/>}{ready?s.status?.cloud?'Ключ OpenAI добавлен':'API не подключён':'Запуск…'}</span>
       <small>{ready?s.pack==='1c'&&s.status?.docs?'Справка 1С · '+s.status.docs.toLocaleString('ru-RU'):'Материалы · '+packNames[s.pack]:'Подготавливаю звук и поиск'}</small>
     </div>
  </aside>

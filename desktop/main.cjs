@@ -96,14 +96,13 @@ function bind(){
   else if(cmd==='compact')overlay.setSize(overlay.getSize()[0],value?293:Math.min(590,screen.getDisplayMatching(overlay.getBounds()).workArea.height-40));
   else if(cmd==='close')overlay.close();
   else if(cmd==='main'){main.show();main.focus()}
-  else if(['mute','stop','replay','pause','next','cut','expand'].includes(cmd))send(main,'action',cmd);
+  else if(['mute','stop','pause','cut'].includes(cmd))send(main,'action',cmd);
  });
  ipcMain.handle('keys',command((on,live)=>{
    globalShortcut.unregisterAll();
    if(!on||isTesting)return [];
    const missing=[];
-   for(const [key,act] of Object.entries({'F8':'repeat-q','F9':'cut','F10':'replay','Control+F8':'expand','Control+F9':'mute'})){
-    if(live&&['repeat-q','expand'].includes(act))continue;
+   for(const [key,act] of Object.entries({'F9':'cut','Control+F9':'mute'})){
     try{if(!globalShortcut.register(key,()=>send(main,'action',act)))missing.push(key)}catch{missing.push(key)}
    }
    return missing;

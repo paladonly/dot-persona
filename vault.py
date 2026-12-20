@@ -149,5 +149,5 @@ def fingerprint(p):
     content={k:v for k,v in p.items() if k!='updated'}
     # Old snapshots for unrelated roles could carry 1C-only references from an earlier release.
     from roles import scope
-    if scope(p)!='1c':content['prepVersion']=2
+    content['prepVersion']=3
     return hashlib.sha256(json.dumps(content,ensure_ascii=False,sort_keys=True).encode()).hexdigest()

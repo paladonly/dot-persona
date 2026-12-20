@@ -8,7 +8,6 @@ os.environ['PERSONA_DATA']=str(ROOT/'runtime'/'eval-data')
 from paths import DATA
 from memory import Recall,prepare_index,bio_facts,prior_statements
 from reading import Reading
-from local import Practice
 from brain import CARDS
 from vault import clean_persona,demo_profile,Vault,read,write,extract
 import reference,prep,live,server,aiohttp
@@ -83,42 +82,8 @@ class Memory(unittest.TestCase):
         self.assertEqual(docs[0]['title'],'spravka.md')
         self.assertFalse(Reading(self.p,None,False).find('Распределённая очередь для обновлений'))
         self.assertIsNone(self.r.lookup('Распределённая очередь для обновлений'))
-    def test_personal_question_no_history(self):
-        practice=Practice(None,None)
-        self.assertEqual(practice.answer('С кем вы работали на проекте Маяк?')['kind'],'missing')
-
-class PracticeLogic(unittest.TestCase):
-    def setUp(self):self.a=Practice(Recall(demo_profile()),None)
-    def test_airgap(self):
-        ans=self.a.answer(server.DEMO[0],True)
-        self.assertIn('CDN',ans['cue'])
-        b=self.a.answer(server.DEMO[1],True)
-        self.assertIn('внутри',b['cue']);self.assertNotIn('CDN',b['cue'])
-    def test_fragment_followup(self):
-        self.a.answer('Два покупателя одновременно заказывают последний товар')
-        self.assertIn('резерв',self.a.answer('Что делать')['cue'])
-        self.a.answer('А теперь сумма изменилась но ключ тот же')
-        self.assertIn('конфликт',self.a.answer('Считать это дублем')['cue'])
-    def test_counterfactual(self):
-        self.a.answer(server.DEMO[3])
-        self.assertIn('конфликт',self.a.answer(server.DEMO[4])['cue'])
-        self.assertIsNone(self.a.answer(server.DEMO[-1]))
-    def test_no_forced_nn(self):
-        self.assertEqual(self.a.answer('Как обеспечить согласование знаков валют при обмене с автономным кассовым терминалом без брокера?',True)['kind'],'scenario')
-        result=self.a.answer('Как векторные часы применить к двум независимым каталогам при сетевом разделении?',True)
-        self.assertEqual(result['kind'],'draft')
-        self.assertEqual(result['cue'],'')
-    def test_real_calls_never_use_sample_answers(self):
-        practice=Practice(Recall(demo_profile()),None,examples=False)
-        with patch.object(practice.conv,'process',side_effect=AssertionError('templates are forbidden')):
-            for question in server.DEMO[:5]:
-                answer=practice.answer(question,True)
-                self.assertEqual(answer['kind'],'draft')
-                self.assertFalse(answer['cue'])
-    def test_demo_fields(self):
-        for question in server.DEMO[:-1]:
-            ans=self.a.answer(question,True)
-            self.assertTrue(all(k in ans for k in ('title','cue','docs','points','links')))
+    def test_unknown_profile_does_not_invent_history(self):
+        self.assertIsNone(Recall(clean_persona({'name':'QA'})).lookup('Кто был в вашей команде?'))
     def test_exact_ref(self):
         if not reference.index()[1]:self.skipTest('No installed platform help')
         hit=reference.lookup('Что делает метод ПолучитьИзВременногоХранилища?',1)[0]
@@ -178,14 +143,14 @@ class Network(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.post('list',{'Origin':'https://example.test','X-Persona':self.st.token})).status,403)
         self.assertEqual((await self.post('list',{'Origin':self.base,'X-Persona':'wrong'})).status,403)
         self.assertEqual((await self.post('key',key='sk-fake')).status,400)
-        self.assertEqual((await self.post('begin',id=self.p['id'],mode='local')).status,400)
+        self.assertEqual((await self.post('begin',id=self.p['id'],mode='check')).status,400)
         self.assertEqual((await self.post('begin',id=self.p['id'],mode='live',consent=True,billing=True)).status,400)
         self.assertEqual((await self.post('prepare',id=self.p['id'],mode='astra',depth='brief')).status,400)
         self.assertEqual((await self.post('live',id='invalid',sdp=SDP)).status,400)
     async def test_pairing(self):
         conn=await self.client.ws_connect(self.base+'/ws',origin=self.base)
         await conn.send_json({'token':self.st.token});await conn.receive_json()
-        ok=await self.post('begin',id=self.p['id'],mode='local',consent=True)
+        ok=await self.post('begin',id=self.p['id'],mode='check',consent=True)
         pair=await ok.json()
         async def join(token):
             c=await self.client.ws_connect(self.base+'/join',origin=self.base)
@@ -212,7 +177,6 @@ class Network(unittest.IsolatedAsyncioTestCase):
         await rx.send_json({'token':self.st.token});await rx.receive_json()
         m=server.Meeting(self.st,self.p,{'mode':'live','recall':True})
         self.st.active=m
-        m.practice.answer=lambda *args:(_ for _ in ()).throw(AssertionError('practice on live path'))
         m.library.find=lambda *args:time.sleep(.45)
         frame=b'\x01'+b'\x01\x05'*1536
         await m.command({'id':m.id,'op':'probe','text':'Как бы вы внедрили витрину Маяк без облака?','seq':1})

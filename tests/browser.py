@@ -4,19 +4,19 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import tempfile
-os.environ['PERSONA_DATA']=tempfile.mkdtemp(prefix='roles-ui-',dir=ROOT/'runtime') if '--roles' in sys.argv else str(ROOT/'runtime'/'role-eval-data')
+os.environ['PERSONA_DATA']=tempfile.mkdtemp(prefix='openai-ui-',dir=ROOT/'runtime')
 import server
 
 async def run():
+    import base64
+    clips=json.JSONDecoder().raw_decode((ROOT/'handoff/LIVE_TEST.html').read_text('utf8').split('const suites=',1)[1])[0]
     original=server.static
     async def conference(req):
         if req.path=='/call':
             return server.web.Response(content_type='text/html',text='<!doctype html><title>DotPersona Synthetic Conference 5H92</title><h1>Test conference</h1><audio id="guest" src="/guest.wav"></audio>')
         if req.path in ['/guest.wav','/mine.wav']:
-            own=int(req.path=='/mine.wav')
-            guest='С кем вы работали на проекте Маяк?' if '--integrated' in sys.argv else ('Как быть, если платёжная система дважды прислала уведомление об оплате?' if '--draft' in sys.argv else 'Что делает метод Получить из временного хранилища?')
-            speech=[guest, 'У нас есть внешний идентификатор операции.'][own]
-            audio=await asyncio.to_thread(st.speaker.wave,speech,own,2-own)
+            clip=clips['1c'][2] if req.path=='/guest.wav' else clips['python'][0]
+            audio=base64.b64decode(clip['sound'],validate=True)
             return server.web.Response(body=audio,content_type='audio/wav')
         return await original(req)
     server.static=conference
@@ -26,10 +26,18 @@ async def run():
         env={k:v for k,v in os.environ.items() if not k.startswith(('OPENAI_', 'ELECTRON_'))}
         exe=shutil.which("node")
         env.setdefault('NODE_PATH',str(ROOT/'runtime'/'qa'/'node_modules'))
-        script='tests/roles_ui.cjs' if '--roles' in sys.argv else 'tests/webrtc.cjs' if '--webrtc' in sys.argv else 'tests/integrated.cjs' if '--integrated' in sys.argv else 'tests/browser.cjs'
-        if '--integrated' in sys.argv:
+        script='tests/roles_ui.cjs' if '--roles' in sys.argv else 'tests/webrtc.cjs' if '--webrtc' in sys.argv else 'tests/integrated.cjs'
+        if script=='tests/integrated.cjs':
             assert st.test
             st.key='synthetic-test-mode-does-not-permit-cloud'
+            # The peer, transcription text and microphone are synthetic. Test mode refuses real network calls.
+            old=server.Meeting.audio
+            async def mock_mic(self,frame):
+                await old(self,frame)
+                if frame[0]==2 and self.near and not getattr(self,'fake_sent',False):
+                    self.fake_sent=True
+                    await self.send('line',who='me',text='У нас есть внешний идентификатор операции.')
+            server.Meeting.audio=mock_mic
         p=await asyncio.create_subprocess_exec(exe,script,*sys.argv[1:],stdin=subprocess.PIPE,cwd=ROOT,
                     creationflags=subprocess.CREATE_NO_WINDOW,env=env)
         payload=json.dumps(dict(base='http://'+st.addr,token=st.token))

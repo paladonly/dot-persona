@@ -1,4 +1,4 @@
-"""Build the Windows application with the shared, verified 0.9.0 / 0.10.x runtime. No network calls."""
+"""Build the Windows application with the shared, verified OpenAI client runtime. No network calls."""
 import argparse
 import hashlib
 from pathlib import Path, PurePosixPath
@@ -8,18 +8,15 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / 'runtime'
-DIST = ROOT / 'dist' / 'Dot Persona'
-# The dependency set is identical in these releases. Keep the existing local marker valid.
-RUNTIME_MARKER = '2db68d43041ea1f382d9f7306c280b639cb900a4ea6717bd9301bee3e8daf29c'
-ACCEPTED_DIGESTS = {
-    RUNTIME_MARKER,  # 0.9.0
-    '09a925eba02df7e2fd44a59c2162f735350dac027df1f240a8f9dcee02c8a710',  # 0.10.1
-    '5b9d9cd0d053756282729c4f3797c7144667875c75e6dd35e33aa31eafaea54f',  # 0.10.0
-}
+DIST = ROOT / 'dist' / 'openai' / 'Dot Persona'
+RUNTIME_MARKER = '2e8b6861d214bdd432ca7df792b80d51085dd988f176c8f2f0c407df9a760416'
+ACCEPTED_DIGESTS = {RUNTIME_MARKER}
+PACKAGES = {'aiohappyeyeballs','aiohttp','aiosignal','attr','attrs','certifi','frozenlist',
+            'idna','multidict','propcache','pypdf','typing_extensions','yarl'}
 PY_FILES = (
     'package.json', 'paths.py', 'server.py', 'brain.py', 'architecture.txt', 'platform.txt',
-    'voice.py', 'speech.ps1', 'live.py', 'prep.py', 'engine.py', 'vault.py', 'memory.py',
-    'local.py', 'reading.py', 'reference.py', 'sources.py', 'roles.py',
+    'microphone.py', 'live.py', 'prep.py', 'vault.py', 'memory.py',
+    'reading.py', 'reference.py', 'sources.py', 'roles.py',
 )
 PUBLIC_FILES = {
     'README.md': 'Начало работы.md', 'Проверки.md': 'Проверки.md',
@@ -27,7 +24,7 @@ PUBLIC_FILES = {
     'handoff/ASTRA_GPT_LIVE.md': 'ASTRA_GPT_LIVE.md', 'handoff/LIVE_TEST.html': 'LIVE_TEST.html',
     'handoff/timings.py': 'timings.py',
 }
-BINARY_FOLDERS = ('python', 'llama', 'models', 'vendor')
+BINARY_FOLDERS = ('python', 'vendor')
 
 
 def runtime_path(name):
@@ -49,7 +46,7 @@ def runtime_path(name):
 def restore(archive):
     with archive.open('rb') as handle:
         if hashlib.file_digest(handle, 'sha256').hexdigest() not in ACCEPTED_DIGESTS:
-            raise ValueError('SHA-256 mismatch. Use the original Dot Persona 0.10.1, 0.10.0 or 0.9.0 Windows x64 release ZIP.')
+            raise ValueError('SHA-256 mismatch. Use the original Dot Persona 0.11.0 Windows x64 release ZIP.')
         handle.seek(0)
         with zipfile.ZipFile(handle) as z:
             for info in z.infolist():
@@ -82,18 +79,34 @@ def main():
     marker = RUNTIME / '.version'
     if not marker.is_file() or marker.read_text(encoding='ascii') != RUNTIME_MARKER:
         parser.error('Pass the original Windows ZIP once to restore the runtime.')
+    build()
+
+
+def build():
     subprocess.run(['node', 'build.cjs'], cwd=ROOT, check=True)
-    copy_tree(RUNTIME / 'electron', DIST)
+    DIST.mkdir(parents=True,exist_ok=True)
+    for path in (RUNTIME / 'electron').iterdir():
+        if path.is_file():shutil.copy2(path,DIST/path.name)
+        elif path.name=='locales':copy_tree(path,DIST/path.name)
+        elif path.name=='licenses':
+            for name in ('lucide-react.txt','manrope.txt','react.txt','react-dom.txt'):
+                (DIST/'licenses').mkdir(exist_ok=True)
+                shutil.copy2(path/name,DIST/'licenses'/name)
     app = DIST / 'resources' / 'app'
     app.mkdir(parents=True, exist_ok=True)
-    for folder in BINARY_FOLDERS:
-        copy_tree(RUNTIME / folder, app / 'runtime' / folder)
+    copy_tree(RUNTIME/'python', app/'runtime'/'python')
+    target=app/'runtime'/'vendor'
+    target.mkdir(parents=True,exist_ok=True)
+    for path in (RUNTIME/'vendor').iterdir():
+        key=path.name.split('-',1)[0] if path.name.endswith('.dist-info') else path.stem
+        if key not in PACKAGES:continue
+        if path.is_dir():copy_tree(path,target/path.name)
+        else:shutil.copy2(path,target/path.name)
     for name in PY_FILES:
         shutil.copy2(ROOT / name, app / name)
     for folder in ('desktop', 'static'):
         copy_tree(ROOT / folder, app / folder)
-    for folder in ('guide', 'licenses'):
-        copy_tree(ROOT / folder, DIST / folder)
+    copy_tree(ROOT / 'guide', DIST / 'guide')
     for src, dst in PUBLIC_FILES.items():
         shutil.copy2(ROOT / src, DIST / dst)
     print(DIST / 'Dot Persona.exe')

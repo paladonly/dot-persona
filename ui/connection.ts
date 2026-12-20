@@ -20,65 +20,6 @@ export class Wire{
  }
  send(data:any){if(this.socket?.readyState===1)this.socket.send(data instanceof ArrayBuffer||data instanceof Uint8Array?data:JSON.stringify(data))}
 }
-export class Output {
- private serial=0
- current:HTMLAudioElement|null=null
- url=''
- agent=false
- ctx?:AudioContext
- analyzer?:AnalyserNode
- gain?:GainNode
- warning:(s:string)=>void
- constructor(warning:(s:string)=>void){this.warning=warning}
- measure(){
-    if(!this.current||this.current.paused)return 0
-    if(!this.analyzer)return .18
-    const a=new Float32Array(this.analyzer.fftSize);this.analyzer.getFloatTimeDomainData(a)
-    return Math.min(1,Math.sqrt(a.reduce((s,n)=>s+n*n,0)/a.length)*7)
- }
- configure(p:Preferences){
-    if(this.current&&this.agent){
-      this.current.volume=p.mute?0:p.volume
-      this.current.playbackRate=p.speed
-    }
- }
- stop(){
-   this.serial++
-   if(this.current){this.current.pause();this.current.removeAttribute('src');this.current=null}
-   if(this.url)URL.revokeObjectURL(this.url)
-   this.url='';this.analyzer?.disconnect();this.analyzer=undefined
- }
- async play(text:string,p:Preferences,assistant=true,started?:()=>void,finished?:()=>void){
-    this.stop()
-    if(assistant&&p.mute)return
-    const seq=this.serial
-    try{
-       const wav=await api('voice',{text,voice:assistant?p.voice:0,rate:assistant?2:1},true)
-       if(this.serial!==seq)return
-       this.agent=assistant
-       this.url=URL.createObjectURL(wav)
-       const a=this.current=new Audio(this.url)
-       if(p.device&&assistant&&a.setSinkId)await a.setSinkId(p.device)
-       if(this.serial!==seq)return
-       if(assistant){
-          this.configure(p)
-          const ctx=this.ctx??=new AudioContext()
-          await ctx.resume()
-          if(this.serial!==seq)return
-          // Measure a copy without routing synthesized speech to the conference.
-          if(!p.device){
-            const node=ctx.createMediaElementSource(a)
-            const ana=this.analyzer=ctx.createAnalyser()
-            ana.fftSize=512;node.connect(ana).connect(ctx.destination)
-          }
-       }
-       a.onended=()=>{if(this.serial===seq){this.stop();finished?.()}}
-       a.onplaying=()=>{started?.()}
-       await a.play()
-    }catch{if(this.serial===seq)this.warning('Не удалось воспроизвести голос. Проверьте устройство вывода и русские голоса Windows.')}
- }
-}
-
 // Transcript grouping changes presentation only. The transport is never gated on these fragments.
 export function addDelta(lines:Line[],ev:any){
  const who=ev.type==='session.input_transcript.delta'?'guest':'assistant'
@@ -200,23 +141,4 @@ export class LiveConnection{
       setTimeout(()=>this.pc.close(),2500)
    }else this.pc.close()
  }
-}
-
-export async function fakeCall(text:string,wire:Wire,testVoice:Output,p:Preferences,signal:AbortSignal){
-  // Route the actual spoken demo through the same PCM/VAD/ASR path as tab capture.
-  const blob=await api('voice',{text,voice:0,rate:1},true)
-  if(signal.aborted)return
-  const buffer=await new OfflineAudioContext(1,48000,48000).decodeAudioData(await blob.arrayBuffer())
-  if(signal.aborted)return
-  const samples=buffer.getChannelData(0)
-  const start=performance.now()
-  if(!p.mute)testVoice.play(text,p,false)
-  for(let i=0;i<samples.length+48000;i+=1536){
-    if(signal.aborted)return
-    const frame=new Int16Array(1536)
-    for(let j=0;j<frame.length;j++)frame[j]=Math.max(-32768,Math.min(32767,(samples[i+j]||0)*32767))
-    const bytes=new Uint8Array(3073);bytes[0]=1;bytes.set(new Uint8Array(frame.buffer),1)
-    wire.send(bytes)
-    await new Promise(r=>setTimeout(r,Math.max(0,start+i/48+32-performance.now())))
-  }
 }

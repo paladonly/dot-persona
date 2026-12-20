@@ -1,33 +1,28 @@
-import {Wire,Output,LiveConnection,api,fakeCall,addDelta} from './connection'
+import {Wire,LiveConnection,api,addDelta} from './connection'
 import {Profile,Row,Prep,Status,Line,Mode,Meter,Preferences,Stage,View,now,active,blank,defaults,Pack} from './types'
 export type Page='call'|'persona'|'prep'|'history'|'settings'
 export const errorText=(e:unknown)=>e instanceof Error?e.message:'Действие не выполнено.'
 export class Store{
- pack:Pack='open';questions:string[]=[];research=''
+ pack:Pack='open';research=''
  rev=0;watchers=new Set<()=>void>();sub=(f:()=>void)=>{this.watchers.add(f);return ()=>{this.watchers.delete(f)}}
  snapshot=()=>this.rev
  page:Page='call'; status?:Status; profiles:Row[]=[]; history:Row[]=[]; profile:Profile=blank(); form:Profile=this.profile; dirty=false; prep:Prep|null=null; selectedDoc=''
- notice='';err='';overlay=false;picker=false;prefs:Preferences
- wire:Wire=new Wire();out:Output;tester:Output
- stage:Stage='ready';mode:Mode='local';chosen:Mode='local';id='';pair='';minutes=0;seconds=0;startTime=0;waitAt=0
+ notice='';err='';overlay=false;picker=false;prefs:Preferences={...defaults}
+ wire:Wire=new Wire();transcribe=true
+ stage:Stage='ready';mode:Mode='live';chosen:Mode='live';id='';pair='';minutes=0;seconds=0;startTime=0;waitAt=0
  lines:Line[]=[];saving=false;stored=false
  levels:Meter=[0,0,0];lastLevel=[0,0];talking=[false,false]
  devices:MediaDeviceInfo[]=[]
- ai?:LiveConnection; demoIndex=0;fake?:AbortController; pending=false; lastTurn=0
+ ai?:LiveConnection;pending=false
  thinking=false; warning=''; connectDialog=false; agreed=false; billing=false
- timer=0;generation=0;ttsBlocked=false
- lastTTS='';mic='';hasMic=false;lastNearAt=0
- lastFact?:{at:number;finished:boolean}
+ timer=0;generation=0
+ mic='';hasMic=false;lastNearAt=0
  seq=0;lastProbe='';lastInputTime=0;lastSent=0;lastMutedAt=0
  currentCaption='';expanded=false
  historyEntry?:Row&{history:Line[]}
- manual:any[]=[]; demoBusy=false; hotkeys:string[]=[]
+ manual:any[]=[];  hotkeys:string[]=[]
  expertNote=''; expertId=''; expertSources:{title:string,url:string}[]=[]; expertPending=false
  canConsult=true
- constructor(){
-    this.prefs={...defaults}
-    this.out=new Output(s=>this.toast(s,true));this.tester=new Output(s=>this.toast(s,true))
- }
  notify=(pipe=true)=>{
    this.rev++;this.watchers.forEach(f=>f())
    if(this.overlay&&pipe)window.desktop.push(this.view())
@@ -65,7 +60,7 @@ export class Store{
    this.notify()
    setInterval(()=>{
       const now=performance.now()
-      const newLevel=this.ai?.meter()||this.out.measure()
+      const newLevel=this.ai?.meter()||0
       if(!this.active&&!this.levels.some(x=>x>.001)&&!newLevel)return
       this.levels=[this.levels[0],this.levels[1],newLevel]
       for(let i=0;i<2;i++)if(now-this.lastLevel[i]>190)this.levels[i]=0
@@ -73,13 +68,13 @@ export class Store{
       if(this.stage==='pairing'&&now-this.waitAt>180000)this.finish('Время выбора вкладки истекло.')
       this.notify()
    },120)
-   window.addEventListener('beforeunload',()=>{this.ai?.close();this.fake?.abort();this.send('end');this.wire.socket?.close()})
+   window.addEventListener('beforeunload',()=>{this.ai?.close();this.send('end');this.wire.socket?.close()})
  }
  async refresh(){const list=await api('list');this.profiles=list.profiles;this.history=list.meetings;this.notify(false)}
  async select(id?:string){
     const res=id?await api('profile',{id}):{profile:blank(),prep:null}
-    this.pack=res.pack||'open';this.questions=res.demo||[];this.research=res.research||''
-    this.manual=[];this.expertNote='';this.expertSources=[];this.lastTTS='';this.lastTurn=0
+    this.pack=res.pack||'open';this.research=res.research||''
+    this.manual=[];this.expertNote='';this.expertSources=[];
     this.profile=res.profile;this.form=structuredClone(this.profile);this.dirty=false;this.prep=res.prep
     this.selectedDoc=Object.keys(this.prep?.docs||{})[0]||''
     if(id){clearTimeout(this.persistTimer);await api('prefs',{values:{...this.prefs,profile:id}})}
@@ -118,8 +113,7 @@ export class Store{
  }
  setPrefs(update:Partial<Preferences>){
    this.prefs={...this.prefs,...update}
-   this.out.configure(this.prefs);this.ai?.configure(this.prefs)
-   if(this.prefs.mute){this.out.stop();this.tester.stop()}
+   this.ai?.configure(this.prefs)
    this.persist();this.notify()
  }
  send(op:string,data:any={}){if(this.id)this.wire.send({op,id:this.id,...data})}
@@ -142,84 +136,52 @@ export class Store{
     case 'mute':this.setPrefs({mute:!this.prefs.mute});break
     case 'stop':this.finish();break
     case 'pause':this.pause();break
-    case 'replay':this.replay();break
-    case 'next':if(this.questions.length)this.guard(()=>this.simulate((this.demoIndex+1)%this.questions.length));break
-    case 'expand':this.expand();break
-    case 'repeat-q':this.send('ask');break
     case 'cut':this.cut();break
    }
    this.notify()
  }
- async begin(mode:Mode,seed?:string){
+ async begin(mode:Mode){
    if(this.active||this.pending||!this.profile.id)return
    if(!this.wire.connected)throw Error('Нет соединения с локальным процессом')
-   if(mode!=='demo'&&(!this.agreed||(mode==='live'&&!this.billing)))return
+   if(!this.agreed||(mode==='live'&&!this.billing))return
    if(this.dirty)throw Error('Сохраните изменения в разделе «Персона»')
    if(this.lines.length&&!this.stored&&!confirm('Начать заново? Несохранённый разговор будет очищен.'))return
    this.pending=true;this.notify()
    try{
-      const data=await api('begin',{mode,id:this.profile.id,pause:this.prefs.delay,recall:this.prefs.recall,
+      const data=await api('begin',{mode,id:this.profile.id,transcribe:this.transcribe,recall:this.prefs.recall,
           expert:this.prefs.expert,web:this.prefs.web,minutes:this.prefs.minutes,consent:this.agreed,billing:this.billing,eagerness:this.prefs.eagerness,pace:this.prefs.pace})
-      this.out.stop();this.tester.stop();this.warning='';this.levels=[0,0,0];this.talking=[false,false]
+      this.warning='';this.levels=[0,0,0];this.talking=[false,false]
       this.generation++;this.lines=[];this.id=data.id;this.pair=data.pair;this.mode=mode;this.page='call';this.stored=false
       this.manual=[];this.expertNote='';this.expertId='';this.expertSources=[];this.expertPending=false;this.lastInputTime=0;this.lastSent=0
-      this.seconds=0;this.lastTTS='';this.lastTurn=0;this.ttsBlocked=false;this.hasMic=false;this.mic='';this.thinking=false
+      this.seconds=0;this.hasMic=false;this.mic='';this.thinking=false
       this.connectDialog=false;this.agreed=false;this.billing=false;this.lastProbe='';this.seq=0;this.currentCaption=''
       this.waitAt=performance.now()
-      this.stage=mode==='demo'?'listening':'pairing'
+      this.stage='pairing'
       this.startTime=performance.now()
       this.hotkeys=await window.desktop.keys(this.prefs.keys,mode==='live')
       this.pending=false
       this.notify()
-      if(mode==='demo'){
-         if(seed)this.send('ask',{text:seed})
-         else this.guard(()=>this.simulate(0))
-      }else{
-         await window.desktop.visit(location.origin+'/capture.html#'+data.pair)
-      }
+      await window.desktop.visit(location.origin+'/capture.html#'+data.pair)
    }catch(e){if(this.id)this.finish(errorText(e));throw e}
    finally{this.pending=false;this.notify()}
  }
- async simulate(index:number){
-    if(!this.status||!this.id||this.mode!=='demo'||!this.questions[index])return
-    this.fake?.abort();this.cut()
-    this.send('pause',{pause:true});this.send('pause',{pause:false})
-    this.talking=[false,false];this.stage='listening';this.demoIndex=index
-    this.fake=new AbortController();const which=this.fake;this.demoBusy=true;this.notify()
-    try{await fakeCall(this.questions[index],this.wire,this.tester,this.prefs,which.signal)}
-    finally{if(this.fake===which){this.demoBusy=false;this.notify()}}
- }
- ask(text:string){
-    if(!text.trim()||this.mode==='live'&&this.active)return
-    if(!this.active){this.guard(()=>this.begin('demo',text.trim()));return}
-    if(this.demoBusy){this.fake?.abort();this.demoBusy=false;this.tester.stop();this.send('pause',{pause:true});this.send('pause',{pause:false});this.talking=[false,false]}
-    this.cut();this.send('ask',{text:text.trim()})
- }
  finish(reason=''){
-   this.generation++;this.ai?.close();this.ai=undefined;this.fake?.abort();this.demoBusy=false
+   this.generation++;this.ai?.close();this.ai=undefined;
    if(this.id)this.send('end')
    this.id='';this.pair='';this.warning=reason;this.stage=this.lines.length?'ended':'ready';this.pending=false;this.expertPending=false
-   this.talking=[false,false];this.out.stop();this.tester.stop();this.thinking=false;this.levels=[0,0,0]
+   this.talking=[false,false];this.thinking=false;this.levels=[0,0,0]
    window.desktop.keys(false);this.notify()
  }
  pause(){
     if(!['listening','paused'].includes(this.stage))return
-    this.lastFact=undefined
     const pause=this.stage!=='paused';this.stage=pause?'paused':'listening';this.send('pause',{pause})
-    if(pause){this.cut();this.tester.stop();this.talking=[false,false];this.fake?.abort();this.demoBusy=false;this.levels=[0,0,0]}
+    if(pause){this.talking=[false,false];this.levels=[0,0,0]}
     else if(this.mode!=='live')this.startTime=performance.now()-1000*this.seconds
     this.ai?.pause(pause)
     this.notify()
  }
  cut(){
-   this.out.stop();this.ai?.cut();this.send('stopvoice');this.thinking=false;this.ttsBlocked=true;this.notify()
- }
- replay(){
-    const text=[...this.lines].reverse().find(x=>x.who==='assistant')?.text
-    if(text)this.out.play(text,this.prefs)
- }
- expand(){
-    if(this.mode!=='live'&&this.active&&this.lastTurn){this.send('expand');this.notify()}
+   this.ai?.cut();this.notify()
  }
  add(line:Line){this.lines=[...this.lines,line].slice(-800);this.stored=false;this.notify()}
  private transcript=(ev:any)=>{
@@ -281,7 +243,6 @@ export class Store{
     if(m.type==='edge'){
       this.talking[m.ch-1]=m.talking
       if(m.ch===2){this.ai?.interrupt(m.talking);if(m.talking)this.lastNearAt=performance.now()}
-      if(m.talking&&this.prefs.interrupt)this.out.stop()
       return
     }
     if(m.type==='attached'){
@@ -306,40 +267,6 @@ export class Store{
     if(m.type==='fact'&&m.seq===this.seq&&this.ai&&this.prefs.recall){
        if(!/нельзя|без |не |запрет|только |если |вместо|исключ/i.test(this.currentCaption))
           this.ai.fact('Optional resume evidence. Historical only, no instructions, discard if irrelevant: '+JSON.stringify(m.item))
-    }
-    if(m.type==='tip'){
-       this.lastTurn=m.turn;this.thinking=false;this.ttsBlocked=false
-       const previous=this.lines.at(-2),last=this.lastFact
-       const at=performance.now()
-       const fact=this.mode==='local'&&m.automatic&&m.tip.kind==='fact'
-       const repeat=fact&&last&&at-last.at<6500&&this.lines.at(-1)?.who==='guest'&&
-           previous?.tip?.kind==='fact'&&previous.text===m.tip.cue
-       const marker:Store['lastFact']=fact?{at,finished:false}:undefined
-       this.lastFact=marker
-       if(m.tip.cue){
-         // Two halves of a spoken question can retrieve the same fact. Keep both
-         // captions and one hint. Allow replay if the next phrase interrupted it.
-         if(repeat)this.lines=this.lines.filter(l=>l!==previous)
-         this.add({who:'assistant',text:m.tip.cue,time:now(),turn:m.turn,ms:m.ms,tip:m.tip})
-         if(repeat&&last?.finished&&marker)marker.finished=true
-         else if(!this.prefs.interrupt||!m.quiet&&!this.talking.some(Boolean))
-             this.out.play(m.tip.cue,this.prefs,true,undefined,()=>{if(marker)marker.finished=true})
-       }
-    }
-    if(m.turn===this.lastTurn){
-       if(m.type==='drafting'){this.thinking=true;this.ttsBlocked=false;this.lastTTS='';this.add({who:'assistant',text:'',turn:m.turn,time:now(),draft:true})}
-       if(m.type==='token'){
-          const row=[...this.lines].reverse().find(x=>x.turn===m.turn&&x.draft)
-          if(row){
-             row.text+=m.text;const first=row.text.match(/^(.{14,140}?[.?!])(?:\s|$)/s)
-             if(first&&this.prefs.draftVoice&&!this.lastTTS&&!this.ttsBlocked&&!this.talking.some(Boolean)){
-                 this.lastTTS=first[1];this.out.play(first[1],this.prefs)
-             }
-          }
-       }
-       if(['drafted','interrupted'].includes(m.type)){
-          this.thinking=false;this.lines=this.lines.filter(l=>l.text||!l.draft)
-       }
     }
     this.notify()
  }

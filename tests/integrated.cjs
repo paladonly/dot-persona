@@ -80,7 +80,7 @@ async function run(){
    },token);
    await app.goto(base+'/');
    await app.evaluate(mode=>window.receiveOnly=mode,process.argv.includes('--receive-only'));
-   await app.locator('[data-testid="demo"]:enabled').waitFor();
+   await app.locator('[data-testid="connect"]:enabled').waitFor();
    await app.getByTestId('profiles').click();
    await app.locator('.profiles button').filter({hasText:'Пример · 1С'}).click();
    await app.locator('.profile').filter({hasText:'Пример · 1С'}).waitFor();
@@ -126,6 +126,7 @@ async function run(){
    assert.equal(info.facts.filter(x=>x.includes('Optional resume')).length,1);
    assert.equal(info.facts.filter(x=>x.includes('Wearer already said')).length,1);
    assert(!info.facts.some(x=>/CDN|витрину отделю|готовый ответ/i.test(x)));
+   await app.screenshot({path:'runtime/screens/21-live-simulation.png'});
    await app.getByTestId('pause').click();await bridge.waitForFunction(()=>document.querySelector('#badge').textContent==='Пауза');
    await app.getByTestId('pause').click();await bridge.waitForFunction(()=>document.querySelector('#badge').textContent==='Идёт передача');
    await app.getByTestId('stop').click();await bridge.waitForFunction(()=>document.querySelector('#badge').textContent==='Отключено');

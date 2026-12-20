@@ -135,9 +135,9 @@ export function PrepPage(){
   </Header>
   <div className="scroll">
   <section className="panel stack">
-   <div className="split"><div><h2>Репетиция по резюме</h2><p>Персона выделит факты, найдёт материалы и проверит решения при смене условий.</p></div><span className="chip">{packNames[s.pack]}</span></div>
+   <div className="split"><div><h2>Профессиональная память</h2><p>Персона выделит факты, найдёт материалы и проверит решения при смене условий.</p></div><span className="chip">{packNames[s.pack]}</span></div>
    <div className="preprow">
-     <label className="field">Подготовка<select aria-label="Источник подготовки" disabled={run} value={mode} onChange={e=>{source(e.target.value);allow(false)}}><option value="offline">На компьютере · бесплатно</option>{s.pack!=='open'&&<option value="public">Открытые источники · бесплатно</option>}<option value="astra">Astra{s.research?' и веб-поиск':''} · API</option></select></label>
+     <label className="field">Подготовка<select aria-label="Источник подготовки" disabled={run} value={mode} onChange={e=>{source(e.target.value);allow(false)}}><option value="offline">Индекс профиля · без API</option>{s.pack!=='open'&&<option value="public">Открытые источники · бесплатно</option>}<option value="astra">Astra{s.research?' и веб-поиск':''} · API</option></select></label>
      <label className="field">Глубина<select disabled={run} aria-label="Глубина" value={depth} onChange={e=>{setDepth(e.target.value);allow(false)}}>
        <option value="brief">Краткая · до 4 тем</option><option value="standard">Обычная · до 8 тем</option><option value="deep">Подробная · до 14 тем</option>
      </select></label>
@@ -148,7 +148,7 @@ export function PrepPage(){
    </div>
    {unavailable?<div className="alert">Сначала сохраните профиль.</div>:astra?
     <CheckBox on={ok} set={allow}>Передать профиль и выдержки документов в OpenAI. Разрешаю расход API-кредитов. Число запросов — {(depth==='deep'?4:depth==='standard'?3:2)+(s.research?1:0)}. {s.research?'Включён веб-поиск по теме «'+s.research+'».':'Без веб-поиска. Тему можно указать в профиле.'} Стоимость зависит от объёма.</CheckBox>:
-    <div className="smalltext">{depth==='brief'?'Быстрый разбор по роли, проектам и прикреплённым материалам.':(depth==='standard'?'Два дополнительных раунда':'Четыре дополнительных раунда')+' с локальной моделью. На процессоре это может занять несколько минут.'}</div>}
+    <div className="smalltext">Индекс профиля и ссылки без генерации. Для интервью и критики выберите Astra.</div>}
    {mode==='public'&&<div className="notice">Будут загружены страницы {s.pack==='python'?'Python, FastAPI или Django':'1С или Microsoft'} по встроенным адресам. Резюме и текст встречи сайтам не передаются.</div>}
    {run&&<div><div className="split"><span>{job?job.stage:'Подготовка другого профиля'}</span><b>{task!.percent}%</b></div><progress value={task!.percent} max={100}/></div>}
    {job?.error&&<div className="alert">{job.stage}</div>}
@@ -196,29 +196,23 @@ export function Settings(){
    <div className="twocol">
     <div className="stack">
     <section className="panel stack">
-      <div className="split"><h2>Голос и звук</h2><button className="link" disabled={!st?.voice||p.mute||s.active} onClick={()=>s.out.play('Начну с замеров времени запросов и ожидания блокировок.',p)}><Volume2/>Послушать</button></div>
+      <h2>Звук GPT-Live</h2>
       <Toggle label="Озвучивать подсказки" on={!p.mute} set={b=>set({mute:!b})}/>
       <Range name="Громкость" min={0} max={1} value={p.volume} step={.01} fmt={Math.round(100*p.volume)+'%'} onChange={n=>set({volume:n})}/>
       <label className="field">Устройство для подсказок<select disabled={s.active} value={p.device} onChange={e=>set({device:e.target.value})}><option value="">Вывод по умолчанию в Windows</option>
          {s.devices.filter(d=>d.deviceId!=='default').map((d,i)=><option value={d.deviceId} key={i}>{d.label||'Выход '+(i+1)}</option>)}
       </select></label>
-      <Toggle label="Приглушать, когда я говорю" blurb="Требуется микрофон. Текст остаётся в чате." on={p.interrupt} set={b=>set({interrupt:b})}/>
-      <h3>Локальный голос Windows</h3>
-      <label className="field">Голос репетиции и повтора<select value={p.voice} onChange={e=>set({voice:Number(e.target.value)})}><option value="0">Русский · 1</option><option value="1">Русский · 2, если установлен</option></select></label>
-      <Range name="Скорость речи" min={.7} max={1.9} value={p.speed} step={.01} fmt={p.speed.toFixed(2)+'×'} onChange={n=>set({speed:n})}/>
-      <Range name="Пауза до распознавания" min={.26} max={1} value={p.delay} step={.01} fmt={Math.round(p.delay*1000)+' мс'} onChange={n=>set({delay:n})}/>
-      <Toggle label="Читать начало черновика" blurb="Локальная модель может ошибаться. Проверьте ответ." on={p.draftVoice} set={b=>set({draftVoice:b})}/>
+      <Toggle label="Приглушать, когда я говорю" blurb="Реагирует на уровень микрофона. Расшифровка настраивается при подключении." on={p.interrupt} set={b=>set({interrupt:b})}/>
     </section>
     <section className="panel stack">
       <h2>Компоненты</h2>
       <div className="specs">
-       <div><span>Речь</span><b>{st?.asr||'—'}</b></div>
-       <div><span>Синтез речи</span><b>{st?.voice?'Windows SAPI':'—'}</b></div>
+       <div><span>Голос</span><b>GPT-Live</b></div>
+       <div><span>Микрофон</span><b>OpenAI Transcribe</b></div>
        <div><span>Материалы</span><b>{packNames[s.pack]}</b></div>
        {s.pack==='1c'&&<><div><span>Справка 1С</span><b>{st?.platform||'—'}</b></div>
        <div><span>Разделов справки</span><b>{st?.docs.toLocaleString('ru-RU')||'—'}</b></div></>}
-       <div><span>Локальная модель</span><b>{st?.llm?'Qwen3.5 · 2B':'—'}</b></div>
-       {s.pack==='1c'&&<div><span>Смысловой поиск</span><b>{st?.search?'E5 small':'—'}</b></div>}
+       <div><span>Интервью</span><b>OpenAI Astra</b></div>
       </div>
     </section>
     </div>
@@ -247,8 +241,7 @@ export function Settings(){
     <section className="panel stack">
      <Toggle label="Горячие клавиши" disabled={s.active} on={p.keys} set={b=>set({keys:b})} blurb="Действуют во время разговора во всех окнах."/>
      {s.active&&s.hotkeys.length>0&&<div className="alert">Заняты клавиши {s.hotkeys.join(', ')}</div>}
-     <div className="specs">{[['Прервать подсказку','F9'],['Повторить голосом Windows','F10'],['Выключить или включить звук','Ctrl + F9'],['Ответить на последнюю реплику¹','F8'],['Дополнить черновиком¹','Ctrl + F8']].map(([label,combo])=><div key={combo}><span>{label}</span><kbd>{combo}</kbd></div>)}</div>
-     <small>¹ Только для локального режима</small>
+     <div className="specs">{[['Приглушить на 3,8 с','F9'],['Выключить или включить звук','Ctrl + F9']].map(([label,combo])=><div key={combo}><span>{label}</span><kbd>{combo}</kbd></div>)}</div>
     </section>
     </div>
    </div>

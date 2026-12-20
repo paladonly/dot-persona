@@ -25,7 +25,7 @@ module.exports=async function smoke(win,getOverlay,root,app){
    fs.writeFileSync(path.join(out,name+'.png'),data);
  };
  try{
-   await wait(test('demo')+' && !'+test('demo')+'.disabled',55000);
+   await wait(test('connect')+' && !'+test('connect')+'.disabled',55000);
    await click('profiles');
    await wait('Array.from(document.querySelectorAll(".profiles button")).some(b=>b.innerText.includes("Пример · 1С"))');
    await run('Array.from(document.querySelectorAll(".profiles button")).find(b=>b.innerText.includes("Пример · 1С")).click()');
@@ -37,7 +37,7 @@ module.exports=async function smoke(win,getOverlay,root,app){
    await wait('document.querySelector(".paper")');
    await shot('04-preparation');console.log('prepared');
    await click('nav-settings');await shot('05-settings');
-   await click('nav-call');await click('connect');await wait('document.querySelector("dialog")');
+   await click('nav-call');await click('check');await click('connect');await wait('document.querySelector("dialog")');
    if(!await run(test('start-capture')+'.disabled'))throw Error('No consent gate');
    await shot('06-consent');await run('document.querySelector("dialog .square").click()');
    await click('overlay');
@@ -45,34 +45,11 @@ module.exports=async function smoke(win,getOverlay,root,app){
    const floating=getOverlay();
    if(!floating||!floating.isAlwaysOnTop())throw Error('no always-on-top');
    await wait('document.querySelector(".overlay footer")',7000,floating);
-   await click('demo');await wait('document.querySelectorAll(".entry.assistant").length>=2',33000);
-   await wait('document.body.innerText.includes("резерв")',10000,floating);
-   console.log('captions OK');
-   await run('document.querySelectorAll(".entry.assistant details")[1].open=true');
-   await shot('07-dialogue');await shot('08-overlay',floating);
-   await run('Array.from(document.querySelectorAll("header button"))[1].click()',floating);
-   await shot('09-mini',floating);
-   await click('next');
-   await wait('document.body.innerText.includes("внутри контура")',22000);
-   await click('pause');await wait('document.body.innerText.includes("Продолжить")');await click('pause');
-   await click('stop');
-   await click('save-meeting');await wait('document.body.innerText.includes("Сохранено")');
-   await click('nav-history');await wait('document.querySelector(".historylist button")');
-   await run('document.querySelector(".historylist button").click()');
-   await wait('document.body.innerText.includes("внутри контура")');
-   await shot('10-history');
-   await click('nav-call');
-   await click('overlay');await click('online');await click('connect');
-   await wait('document.querySelector(".keyline")');
-   await click('nav-call');await click('offline');
-   await run('(()=>{const input=document.querySelector(".ask input");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,"Как выявить узкое место при продаже последней единицы товара?");input.dispatchEvent(new Event("input",{bubbles:true}))})()');
-   await wait('!document.querySelector(".ask button").disabled');
-   await run('document.querySelector(".ask button").click()');
-   await wait('document.querySelector(".guest .what")?.innerText.includes("выявить узкое место")');
-   await wait('document.querySelector(".assistant .what")?.innerText.length > 30',45000);
-   if(!await run('document.querySelector(".assistant .author").innerText.includes("Черновик")'))throw Error('Typed question served from demo examples');
-   await click('stop');
-   await click('save-meeting');await wait('document.body.innerText.includes("Сохранено")');
+   await shot('08-overlay',floating);
+   await click('overlay');
+   await click('online');await click('connect');
+   await wait('document.querySelector("input[type=password]")');
+   if(!await run('document.body.innerText.includes("OpenAI API")'))throw Error('Missing API settings');
    await click('nav-persona');
    await click('profiles');
    await wait('document.querySelector("dialog .primary")');
@@ -88,9 +65,9 @@ module.exports=async function smoke(win,getOverlay,root,app){
    await wait('document.body.innerText.includes("Пока нет сохранённых")');
    await click('profiles');await wait('document.querySelector(".profiles")');
    await run('Array.from(document.querySelectorAll(".profiles button")).find(b=>b.innerText.includes("Пример · 1С")).click()');
-   await wait('document.querySelector(".historylist")');
+   await wait('document.querySelector(".profile").innerText.includes("Пример · 1С")');
    if(issues.length)throw Error(issues.join(','));
-   console.log('OK: desktop, overlay, demo, controls, prep, history, consent, live key gate, local draft, form save, resume import, profile isolation');
+   console.log('OK: desktop, overlay, index, audio check consent, Live key gate, resume import, profile isolation');
    app.quit();
  }catch(e){console.error(String(e));await shot('failure').catch(()=>{});process.exitCode=2;app.quit()}
 }
