@@ -1,0 +1,1242 @@
+{
+  "release": {
+    "1c": {
+      "count": 24,
+      "summary": {
+        "whole": {
+          "matched": 13,
+          "miss": 0,
+          "other": 3,
+          "clean": 8,
+          "extra": 0
+        },
+        "first": {
+          "matched": 10,
+          "miss": 0,
+          "other": 6,
+          "clean": 8,
+          "extra": 0
+        }
+      },
+      "details": [
+        {
+          "case": "C01",
+          "firstAfterWords": 15,
+          "whole": {
+            "key": "moment",
+            "result": "matched"
+          },
+          "first": {
+            "key": "moment",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C02",
+          "firstAfterWords": 3,
+          "whole": {
+            "key": "n-plus-one",
+            "result": "matched"
+          },
+          "first": {
+            "key": "n-plus-one",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C03",
+          "firstAfterWords": 8,
+          "whole": {
+            "key": "slice",
+            "result": "matched"
+          },
+          "first": {
+            "key": "slice",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C04",
+          "firstAfterWords": 7,
+          "whole": {
+            "key": "dcs-external",
+            "result": "other"
+          },
+          "first": {
+            "key": "dcs-external",
+            "result": "other"
+          }
+        },
+        {
+          "case": "C05",
+          "firstAfterWords": 12,
+          "whole": {
+            "key": "registers",
+            "result": "other"
+          },
+          "first": {
+            "key": "registers",
+            "result": "other"
+          }
+        },
+        {
+          "case": "C06",
+          "firstAfterWords": 6,
+          "whole": {
+            "key": "reservation",
+            "result": "matched"
+          },
+          "first": {
+            "key": "moment",
+            "result": "other"
+          }
+        },
+        {
+          "case": "C07",
+          "firstAfterWords": 7,
+          "whole": {
+            "key": "lock-mode",
+            "result": "matched"
+          },
+          "first": {
+            "key": "lock-mode",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C08",
+          "firstAfterWords": 11,
+          "whole": {
+            "key": "rollback",
+            "result": "matched"
+          },
+          "first": {
+            "key": "rollback",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C09",
+          "firstAfterWords": 3,
+          "whole": {
+            "key": "library",
+            "result": "other"
+          },
+          "first": {
+            "key": "support",
+            "result": "other"
+          }
+        },
+        {
+          "case": "C10",
+          "firstAfterWords": 10,
+          "whole": {
+            "key": "allowed",
+            "result": "matched"
+          },
+          "first": {
+            "key": "allowed",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C11",
+          "firstAfterWords": 11,
+          "whole": {
+            "key": "isolate",
+            "result": "matched"
+          },
+          "first": {
+            "key": "dcs-external",
+            "result": "other"
+          }
+        },
+        {
+          "case": "C12",
+          "firstAfterWords": 4,
+          "whole": {
+            "key": "dcs-filter",
+            "result": "matched"
+          },
+          "first": {
+            "key": "dcs",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C13",
+          "firstAfterWords": 4,
+          "whole": {
+            "key": "exchange",
+            "result": "matched"
+          },
+          "first": {
+            "key": "exchange",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C14",
+          "firstAfterWords": 4,
+          "whole": {
+            "key": "private-media",
+            "result": "matched"
+          },
+          "first": {
+            "key": "private-media",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C15",
+          "firstAfterWords": 9,
+          "whole": {
+            "key": "storefront",
+            "result": "matched"
+          },
+          "first": {
+            "key": "storefront",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C16",
+          "firstAfterWords": 8,
+          "whole": {
+            "key": "idempotent",
+            "result": "matched"
+          },
+          "first": {
+            "key": "exchange",
+            "result": "other"
+          }
+        },
+        {
+          "case": "C17",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C18",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C19",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C20",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C21",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C22",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C23",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C24",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        }
+      ]
+    },
+    "python": {
+      "count": 24,
+      "summary": {
+        "whole": {
+          "matched": 13,
+          "miss": 1,
+          "other": 2,
+          "clean": 7,
+          "extra": 1
+        },
+        "first": {
+          "matched": 10,
+          "miss": 1,
+          "other": 5,
+          "clean": 7,
+          "extra": 1
+        }
+      },
+      "details": [
+        {
+          "case": "P01",
+          "firstAfterWords": 5,
+          "whole": {
+            "key": "defaults",
+            "result": "matched"
+          },
+          "first": {
+            "key": "patch",
+            "result": "other"
+          }
+        },
+        {
+          "case": "P02",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "miss"
+          },
+          "first": {
+            "key": null,
+            "result": "miss"
+          }
+        },
+        {
+          "case": "P03",
+          "firstAfterWords": 2,
+          "whole": {
+            "key": "tuple",
+            "result": "matched"
+          },
+          "first": {
+            "key": "tuple",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P04",
+          "firstAfterWords": 7,
+          "whole": {
+            "key": "streaming",
+            "result": "other"
+          },
+          "first": {
+            "key": "idempotent",
+            "result": "other"
+          }
+        },
+        {
+          "case": "P05",
+          "firstAfterWords": 5,
+          "whole": {
+            "key": "streaming",
+            "result": "matched"
+          },
+          "first": {
+            "key": "streaming",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P06",
+          "firstAfterWords": 5,
+          "whole": {
+            "key": "mro",
+            "result": "matched"
+          },
+          "first": {
+            "key": "mro",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P07",
+          "firstAfterWords": 2,
+          "whole": {
+            "key": "attributes",
+            "result": "matched"
+          },
+          "first": {
+            "key": "attributes",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P08",
+          "firstAfterWords": 8,
+          "whole": {
+            "key": "context",
+            "result": "matched"
+          },
+          "first": {
+            "key": "context",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P09",
+          "firstAfterWords": 7,
+          "whole": {
+            "key": "patch",
+            "result": "matched"
+          },
+          "first": {
+            "key": "patch",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P10",
+          "firstAfterWords": 14,
+          "whole": {
+            "key": "taskgroup",
+            "result": "matched"
+          },
+          "first": {
+            "key": "taskgroup",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P11",
+          "firstAfterWords": 9,
+          "whole": {
+            "key": "semaphore",
+            "result": "matched"
+          },
+          "first": {
+            "key": "workers",
+            "result": "other"
+          }
+        },
+        {
+          "case": "P12",
+          "firstAfterWords": 9,
+          "whole": {
+            "key": "idempotent",
+            "result": "other"
+          },
+          "first": {
+            "key": "patch",
+            "result": "other"
+          }
+        },
+        {
+          "case": "P13",
+          "firstAfterWords": 14,
+          "whole": {
+            "key": "orm-load",
+            "result": "matched"
+          },
+          "first": {
+            "key": "orm-load",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P14",
+          "firstAfterWords": 2,
+          "whole": {
+            "key": "atomic",
+            "result": "matched"
+          },
+          "first": {
+            "key": "signals",
+            "result": "other"
+          }
+        },
+        {
+          "case": "P15",
+          "firstAfterWords": 7,
+          "whole": {
+            "key": "isolation",
+            "result": "matched"
+          },
+          "first": {
+            "key": "isolation",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P16",
+          "firstAfterWords": 19,
+          "whole": {
+            "key": "uncertain",
+            "result": "matched"
+          },
+          "first": {
+            "key": "uncertain",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P17",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P18",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P19",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P20",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P21",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P22",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P23",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P24",
+          "firstAfterWords": 6,
+          "whole": {
+            "key": "higher",
+            "result": "extra"
+          },
+          "first": {
+            "key": "higher",
+            "result": "extra"
+          }
+        }
+      ]
+    }
+  },
+  "guarded": {
+    "1c": {
+      "count": 24,
+      "summary": {
+        "whole": {
+          "matched": 13,
+          "miss": 1,
+          "other": 2,
+          "clean": 8,
+          "extra": 0
+        },
+        "first": {
+          "matched": 13,
+          "miss": 1,
+          "other": 2,
+          "clean": 8,
+          "extra": 0
+        }
+      },
+      "details": [
+        {
+          "case": "C01",
+          "firstAfterWords": 16,
+          "whole": {
+            "key": "moment",
+            "result": "matched"
+          },
+          "first": {
+            "key": "moment",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C02",
+          "firstAfterWords": 17,
+          "whole": {
+            "key": "n-plus-one",
+            "result": "matched"
+          },
+          "first": {
+            "key": "n-plus-one",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C03",
+          "firstAfterWords": 17,
+          "whole": {
+            "key": "slice",
+            "result": "matched"
+          },
+          "first": {
+            "key": "slice",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C04",
+          "firstAfterWords": 15,
+          "whole": {
+            "key": "temp-tables",
+            "result": "matched"
+          },
+          "first": {
+            "key": "temp-tables",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C05",
+          "firstAfterWords": 16,
+          "whole": {
+            "key": "registers",
+            "result": "other"
+          },
+          "first": {
+            "key": "registers",
+            "result": "other"
+          }
+        },
+        {
+          "case": "C06",
+          "firstAfterWords": 20,
+          "whole": {
+            "key": "reservation",
+            "result": "matched"
+          },
+          "first": {
+            "key": "reservation",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C07",
+          "firstAfterWords": 15,
+          "whole": {
+            "key": "lock-mode",
+            "result": "matched"
+          },
+          "first": {
+            "key": "lock-mode",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C08",
+          "firstAfterWords": 20,
+          "whole": {
+            "key": "rollback",
+            "result": "matched"
+          },
+          "first": {
+            "key": "rollback",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C09",
+          "firstAfterWords": 14,
+          "whole": {
+            "key": "library",
+            "result": "other"
+          },
+          "first": {
+            "key": "library",
+            "result": "other"
+          }
+        },
+        {
+          "case": "C10",
+          "firstAfterWords": 11,
+          "whole": {
+            "key": "allowed",
+            "result": "matched"
+          },
+          "first": {
+            "key": "allowed",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C11",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "miss"
+          },
+          "first": {
+            "key": null,
+            "result": "miss"
+          }
+        },
+        {
+          "case": "C12",
+          "firstAfterWords": 18,
+          "whole": {
+            "key": "dcs-filter",
+            "result": "matched"
+          },
+          "first": {
+            "key": "dcs-filter",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C13",
+          "firstAfterWords": 16,
+          "whole": {
+            "key": "exchange",
+            "result": "matched"
+          },
+          "first": {
+            "key": "exchange",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C14",
+          "firstAfterWords": 13,
+          "whole": {
+            "key": "private-media",
+            "result": "matched"
+          },
+          "first": {
+            "key": "private-media",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C15",
+          "firstAfterWords": 17,
+          "whole": {
+            "key": "storefront",
+            "result": "matched"
+          },
+          "first": {
+            "key": "storefront",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C16",
+          "firstAfterWords": 17,
+          "whole": {
+            "key": "idempotent",
+            "result": "matched"
+          },
+          "first": {
+            "key": "idempotent",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "C17",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C18",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C19",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C20",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C21",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C22",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C23",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "C24",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        }
+      ]
+    },
+    "python": {
+      "count": 24,
+      "summary": {
+        "whole": {
+          "matched": 14,
+          "miss": 1,
+          "other": 1,
+          "clean": 8,
+          "extra": 0
+        },
+        "first": {
+          "matched": 14,
+          "miss": 1,
+          "other": 1,
+          "clean": 8,
+          "extra": 0
+        }
+      },
+      "details": [
+        {
+          "case": "P01",
+          "firstAfterWords": 21,
+          "whole": {
+            "key": "defaults",
+            "result": "matched"
+          },
+          "first": {
+            "key": "defaults",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P02",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "miss"
+          },
+          "first": {
+            "key": null,
+            "result": "miss"
+          }
+        },
+        {
+          "case": "P03",
+          "firstAfterWords": 17,
+          "whole": {
+            "key": "tuple",
+            "result": "matched"
+          },
+          "first": {
+            "key": "tuple",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P04",
+          "firstAfterWords": 15,
+          "whole": {
+            "key": "iterator",
+            "result": "matched"
+          },
+          "first": {
+            "key": "iterator",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P05",
+          "firstAfterWords": 7,
+          "whole": {
+            "key": "streaming",
+            "result": "matched"
+          },
+          "first": {
+            "key": "streaming",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P06",
+          "firstAfterWords": 9,
+          "whole": {
+            "key": "mro",
+            "result": "matched"
+          },
+          "first": {
+            "key": "mro",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P07",
+          "firstAfterWords": 4,
+          "whole": {
+            "key": "attributes",
+            "result": "matched"
+          },
+          "first": {
+            "key": "attributes",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P08",
+          "firstAfterWords": 19,
+          "whole": {
+            "key": "context",
+            "result": "matched"
+          },
+          "first": {
+            "key": "context",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P09",
+          "firstAfterWords": 18,
+          "whole": {
+            "key": "patch",
+            "result": "matched"
+          },
+          "first": {
+            "key": "patch",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P10",
+          "firstAfterWords": 14,
+          "whole": {
+            "key": "taskgroup",
+            "result": "matched"
+          },
+          "first": {
+            "key": "taskgroup",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P11",
+          "firstAfterWords": 19,
+          "whole": {
+            "key": "semaphore",
+            "result": "matched"
+          },
+          "first": {
+            "key": "semaphore",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P12",
+          "firstAfterWords": 17,
+          "whole": {
+            "key": "idempotent",
+            "result": "other"
+          },
+          "first": {
+            "key": "idempotent",
+            "result": "other"
+          }
+        },
+        {
+          "case": "P13",
+          "firstAfterWords": 17,
+          "whole": {
+            "key": "orm-load",
+            "result": "matched"
+          },
+          "first": {
+            "key": "orm-load",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P14",
+          "firstAfterWords": 14,
+          "whole": {
+            "key": "atomic",
+            "result": "matched"
+          },
+          "first": {
+            "key": "atomic",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P15",
+          "firstAfterWords": 19,
+          "whole": {
+            "key": "isolation",
+            "result": "matched"
+          },
+          "first": {
+            "key": "isolation",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P16",
+          "firstAfterWords": 21,
+          "whole": {
+            "key": "uncertain",
+            "result": "matched"
+          },
+          "first": {
+            "key": "uncertain",
+            "result": "matched"
+          }
+        },
+        {
+          "case": "P17",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P18",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P19",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P20",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P21",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P22",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P23",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        },
+        {
+          "case": "P24",
+          "firstAfterWords": null,
+          "whole": {
+            "key": null,
+            "result": "clean"
+          },
+          "first": {
+            "key": null,
+            "result": "clean"
+          }
+        }
+      ]
+    }
+  }
+}
