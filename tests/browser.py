@@ -27,6 +27,11 @@ async def run():
         exe=shutil.which("node")
         env.setdefault('NODE_PATH',str(ROOT/'runtime'/'qa'/'node_modules'))
         script='tests/bank-ui.cjs' if '--bank' in sys.argv else 'tests/roles_ui.cjs' if '--roles' in sys.argv else 'tests/webrtc.cjs' if '--webrtc' in sys.argv else 'tests/integrated.cjs'
+        if script=='tests/bank-ui.cjs':
+            # HTTP status and the initial WebSocket push must agree. Keep the
+            # server test gate active so this fixture can never open a session.
+            assert st.test and not st.key
+            st.cli_info={'state':'ready','version':'test'}
         if script=='tests/integrated.cjs':
             assert st.test
             st.key='synthetic-test-mode-does-not-permit-cloud'
