@@ -26,7 +26,7 @@ async def run():
         env={k:v for k,v in os.environ.items() if not k.startswith(('OPENAI_', 'ELECTRON_'))}
         exe=shutil.which("node")
         env.setdefault('NODE_PATH',str(ROOT/'runtime'/'qa'/'node_modules'))
-        script='tests/roles_ui.cjs' if '--roles' in sys.argv else 'tests/webrtc.cjs' if '--webrtc' in sys.argv else 'tests/integrated.cjs'
+        script='tests/bank-ui.cjs' if '--bank' in sys.argv else 'tests/roles_ui.cjs' if '--roles' in sys.argv else 'tests/webrtc.cjs' if '--webrtc' in sys.argv else 'tests/integrated.cjs'
         if script=='tests/integrated.cjs':
             assert st.test
             st.key='synthetic-test-mode-does-not-permit-cloud'

@@ -94,6 +94,7 @@ lucide-react/dist/esm/icons/plus.js:
 lucide-react/dist/esm/icons/refresh-cw.js:
 lucide-react/dist/esm/icons/save.js:
 lucide-react/dist/esm/icons/scan-face.js:
+lucide-react/dist/esm/icons/search.js:
 lucide-react/dist/esm/icons/settings-2.js:
 lucide-react/dist/esm/icons/shield-check.js:
 lucide-react/dist/esm/icons/square.js:

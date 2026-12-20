@@ -26,6 +26,7 @@ def parse():
     parser.add_argument('--suite',choices=tuple(TRACKS),required=True)
     parser.add_argument('--cases',default='S0',help='Ordered comma-separated IDs from handoff/cases.py')
     parser.add_argument('--save-wav',action='store_true',help='Save the synthetic replies locally for listening')
+    parser.add_argument('--without-bank',action='store_true',help='Disable the technical bank, independently of profile memory')
     parser.add_argument('--without-profile',action='store_true',help='Hide resume from the model')
     args = parser.parse_args()
     args.ids = args.cases.split(',')
@@ -72,11 +73,12 @@ async def run(args):
         await st.ready.wait()
         profile = st.vault.save(dict(name='Демо · '+role,role=role,bio=bio,meeting='Техническое обсуждение',
                         style='Коротко, от первого лица, на русском языке.',library=args.suite,files=[]))
-        prefs = dict(profile=profile['id'],provider='codex',recall=not args.without_profile,
+        enabled=bool(st.bank and st.bank.pack==args.suite and not args.without_bank)
+        prefs = dict(profile=profile['id'],provider='codex',rag=enabled,recall=not args.without_profile,
                      minutes=min(15,2+len(args.ids)),keys=False)
         write(st.vault.root/'preferences.dp',prefs)
         meta = dict(suite=args.suite,profile=not args.without_profile,
-                    plan=args.ids,scenario=bio if prefs['recall'] else '',variant='cli-live',protocol='cli-voice-1',source='handoff/LIVE_TEST.html')
+                    plan=args.ids,scenario=bio if prefs['recall'] else '',variant=('rag-'+args.suite if enabled else 'rag-off'),bank=st.bank_info if enabled else None,protocol='cli-voice-1',source='handoff/LIVE_TEST.html')
         voice=server.live.voice_instructions(profile,prefs['recall'])
         meta['instructionsSha256']=hashlib.sha256(json.dumps(voice,sort_keys=True).encode()).hexdigest()
         assert not st.key

@@ -3,6 +3,7 @@ import {ArrowRight,ArrowUp,AudioLines,BookOpen,Bookmark,Check,ChevronDown,Chevro
 import {model as s,Dialog,Toggle,CheckBox,Range,Wave,Channels,Lines} from './Common'
 import {Mode,clock,modes,phase} from './types'
 import {Page} from './state'
+import {BankSwitch,BankAnswer} from './Bank'
 
 export function go(key:Page){s.page=key;s.notify(false)}
 function choose(m:Mode){s.chosen=m;if(m!=='check')s.setPrefs({provider:m});else s.notify(false)}
@@ -19,6 +20,7 @@ export function Consent(){
    <div className="notice"><Headphones/><span>{online?'В OpenAI передаются звук вкладки, задание и стиль ответа. '+(p.recall?'Также передаются роль, цель и выдержки резюме.':'Факты профиля отключены.'):'Оба канала остаются на компьютере. Только уровень звука, без расшифровки и подсказок.'}</span></div>
    {online&&<>
      <Toggle label="Память персоны" on={p.recall} set={b=>s.setPrefs({recall:b})} blurb="Подсказывать с учётом опыта. При смене условий решать задачу заново."/>
+     <BankSwitch/>
      {s.status?.cloud?<Toggle label="Мои реплики в чате · API" on={s.transcribe} set={b=>{s.transcribe=b;s.micBilling=false;s.billing=false;s.notify(false)}} blurb={s.transcribe?'Микрофон передаётся в OpenAI Transcribe. '+(p.recall?'Ваши реплики служат контекстом для голоса.':'Текст виден только в чате.'):'Микрофон остаётся на компьютере и приглушает подсказку, когда вы говорите.'}/>:
         <p className="smalltext">Микрофон остаётся на компьютере. Его уровень нужен для приглушения подсказки. В чате будут реплики собеседника и ответы.</p>}
      <Range name="Завершить через" value={p.minutes} min={1} max={60} step={1} onChange={n=>s.setPrefs({minutes:n})} fmt={p.minutes+' мин'}/>
@@ -94,6 +96,7 @@ function Rail(){
   <section className="panel memory">
     <button className="split" onClick={()=>go('prep')}><h3>Память персоны</h3><ChevronRight size={17}/></button>
     <p>{s.prep?.done?'Подготовлено тем · '+s.prep.topics.length:'Персона сможет отвечать и без подготовки.'}</p>
+    <BankSwitch short/>
     <Toggle label="Учитывать опыт" disabled={s.active} on={p.recall} set={v=>s.setPrefs({recall:v})}/>
   </section>
  </aside>
@@ -114,6 +117,7 @@ export function Call(){
       {(s.expertPending||s.expertNote)&&<details className="manual"><summary>{s.expertPending?<LoaderCircle className="spin"/>:<WandSparkles/>}Astra · {s.expertPending?'проверяю вопрос':'последний разбор'}</summary>
        <article>{s.expertNote}<p>{s.expertSources.map(k=><button className="inlineLink" key={k.url} title={k.url} onClick={()=>s.guard(()=>window.desktop.visit(k.url))}>{k.title}</button>)}</p></article>
       </details>}
+      <BankAnswer/>
       {s.manual.length>0&&<details className="manual"><summary><BookOpen/>Источники по вопросу · {s.manual.length}</summary><div>{s.manual.map((d,i)=><article key={i}><b>{d.title}</b>{d.url?<div><button className="link" onClick={()=>window.desktop.visit(d.url)}>{d.summary}</button></div>:<p>{d.summary}</p>}{d.syntax&&<code>{d.syntax}</code>}</article>)}</div></details>}
       {s.lines.length>0&&<Tools/>}
     </section>

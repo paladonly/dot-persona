@@ -3,6 +3,7 @@ import {ArrowRight,ArrowUpRight,AudioLines,BookOpen,CalendarClock,Check,CircleAl
 import {model as s,Dialog,Toggle,CheckBox,Range,Lines} from './Common'
 import {go} from './Call'
 import {api} from './connection'
+import {BankPanel} from './Bank'
 import {FileData,Profile,Row,date,clock,modes,Mode,Preferences,Pack,packNames,blank} from './types'
 
 function Header({title,sub,children}:{title:string,sub:string,children?:React.ReactNode}){
@@ -207,6 +208,7 @@ export function Settings(){
       </select></label>
       <Toggle label="Приглушать, когда я говорю" blurb="Реагирует на уровень микрофона. Расшифровка настраивается при подключении." on={p.interrupt} set={b=>set({interrupt:b})}/>
     </section>
+    <BankPanel/>
     <section className="panel stack">
       <h2>Компоненты</h2>
       <div className="specs">

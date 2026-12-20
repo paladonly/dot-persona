@@ -41,6 +41,7 @@ function observe(token){
      const m=JSON.parse(e.data);
      if(m.type==='cliReady')window.models={requested:m.requested,advisor:m.advisor};
      if(!window.test)return;
+     if(m.type==='bankUpdate')window.test.events.push({kind:'bank',key:m.note?.key||'',status:m.state,lookupMs:m.ms,time:time()});
      if(m.type==='cliAnalysis')window.test.events.push({kind:m.active?'analysis-start':'analysis-end',time:time()});
      if(m.type==='evidence')window.test.events.push({kind:'profile',time:time()});
    })}

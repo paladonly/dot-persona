@@ -320,3 +320,10 @@ dialog::backdrop{background:#1e1b354d;backdrop-filter:blur(3px)}
   .overlay .opts{padding:5px 12px}
 }
 @media(max-width:370px){.overlay footer{gap:5px}.overlay .danger{padding-inline:7px}}
+
+.bank-test.stack{gap:10px}
+.bank-result{background:#f6f7fc;padding:15px;border-radius:12px}
+.bank-entry{line-height:1.55;user-select:text;overflow-wrap:anywhere}
+.bank-entry p{margin:8px 0;font-size:13px}
+.bank-entry button.link{height:28px}
+.bank-result .bank-entry{margin-top:7px}

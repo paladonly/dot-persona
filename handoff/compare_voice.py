@@ -77,6 +77,18 @@ def report(left,right,pairs):
     for a,b in pairs:
         mark=lambda row,k:'тишина' if row['id']=='N1' and row['silent'] else fmt(row[k])
         rows.append('| '+a['id']+' | '+' | '.join(mark(x,k) for k in ('firstAudioMs','textMs') for x in (a,b))+' |')
+    if any(entry.get('bank') for entry in (left,right)):
+        rows.extend(['','## Поиск по банку','','Время поиска не включает передачу подсказки и работу модели. '
+                    'Отметка accepted означает приём запроса Codex. Она не доказывает использование материала.',''])
+        for index,entry in enumerate((left,right),1):
+            if not entry.get('bank'):continue
+            for row in entry['cases']:
+                events=[v for v in row.get('events',[]) if v.get('kind')=='bank']
+                hits=[v for v in events if v.get('key')]
+                if hits:
+                    label=', '.join(f"{e['key']} ({e['status']}, поиск {e['lookupMs']} мс, отметка {e['time']} мс)" for e in hits)
+                else:label='без справки'
+                rows.append(f"- Вариант {index}, {row['id']} — {label}.")
     return '\n'.join(rows)+'\n'
 
 

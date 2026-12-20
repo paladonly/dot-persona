@@ -172,7 +172,9 @@ export class LiveConnection{
  fact(text:string){
     if(!this.native&&!this.stopped&&!this.paused&&this.accepted&&this.events.readyState==='open'){
        this.events.send(JSON.stringify({type:'session.thinking.append',event_id:crypto.randomUUID(),delegation_id:null,content:text.slice(0,480)}))
+       return true
     }
+    return false
  }
  close(){
    if(this.stopped)return

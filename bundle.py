@@ -16,7 +16,7 @@ PACKAGES = {'aiohappyeyeballs','aiohttp','aiosignal','attr','attrs','certifi','f
 PY_FILES = (
     'package.json', 'paths.py', 'server.py', 'brain.py', 'architecture.txt', 'platform.txt',
     'microphone.py', 'live.py', 'codex_client.py', 'prep.py', 'vault.py', 'memory.py',
-    'reading.py', 'reference.py', 'sources.py', 'roles.py',
+    'reading.py', 'reference.py', 'sources.py', 'roles.py','rag.py',
 )
 PUBLIC_FILES = {
     'README.md': 'Начало работы.md', 'Проверки.md': 'Проверки.md',
@@ -25,6 +25,11 @@ PUBLIC_FILES = {
     'handoff/timings.py': 'timings.py', 'handoff/compare_voice.py': 'compare_voice.py',
     'РАЗРАБОТКА.md': 'РАЗРАБОТКА.md',
 }
+if (ROOT/'question_bank.json').is_file():
+    PY_FILES+=('question_bank.json',)
+    PUBLIC_FILES['bank_sources/UPSTREAM-LICENSE.txt']='licenses/questions-MIT.txt'
+    PUBLIC_FILES['bank_sources/README.md']='Источники вопросов.md'
+PUBLIC_FILES['RAG.md']='RAG.md'
 BINARY_FOLDERS = ('python', 'vendor')
 
 
@@ -84,6 +89,10 @@ def main():
 
 
 def build():
+    if 'question_bank.json' in PY_FILES:
+        import paths
+        from rag import load
+        if not load(ROOT/'question_bank.json')[0]:raise ValueError('Cannot distribute an invalid question bank')
     subprocess.run(['node', 'build.cjs'], cwd=ROOT, check=True)
     DIST.mkdir(parents=True,exist_ok=True)
     for path in (RUNTIME / 'electron').iterdir():

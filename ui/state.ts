@@ -1,5 +1,5 @@
 import {Wire,LiveConnection,api,addDelta,joinCaption} from './connection'
-import {Profile,Row,Prep,Status,Line,Mode,Meter,Preferences,Stage,View,now,active,blank,defaults,Pack} from './types'
+import {Retrieval,Profile,Row,Prep,Status,Line,Mode,Meter,Preferences,Stage,View,now,active,blank,defaults,Pack} from './types'
 export type Page='call'|'persona'|'prep'|'history'|'settings'
 export const errorText=(e:unknown)=>e instanceof Error?e.message:'Действие не выполнено.'
 export class Store{
@@ -18,7 +18,9 @@ export class Store{
  timer=0;generation=0
  advisor='';mic='';hasMic=false;lastNearAt=0
  seq=0;lastProbe='';lastInputTime=0;lastSent=0;lastMutedAt=0
- currentCaption='';expanded=false
+ currentCaption='';expanded=false;bankTurn=0;bankNote?:Retrieval
+ get bankAvailable(){const b=this.status?.bank;return b?.state==='ready'&&b.pack===this.pack}
+ get bankEnabled(){return this.bankAvailable&&this.prefs.rag}
  historyEntry?:Row&{history:Line[]}
  manual:any[]=[];  hotkeys:string[]=[]
  expertNote=''; expertId=''; expertSources:{title:string,url:string}[]=[]; expertPending=false
@@ -87,7 +89,7 @@ export class Store{
  async select(id?:string){
     const res=id?await api('profile',{id}):{profile:blank(),prep:null}
     this.pack=res.pack||'open';this.research=res.research||''
-    this.manual=[];this.expertNote='';this.expertSources=[];
+    this.bankNote=undefined;this.manual=[];this.expertNote='';this.expertSources=[];
     this.profile=res.profile;this.form=structuredClone(this.profile);this.dirty=false;this.prep=res.prep
     this.selectedDoc=Object.keys(this.prep?.docs||{})[0]||''
     if(id){clearTimeout(this.persistTimer);await api('prefs',{values:{...this.prefs,profile:id}})}
@@ -169,8 +171,9 @@ export class Store{
    if(this.lines.length&&!this.stored&&!confirm('Начать заново? Несохранённый разговор будет очищен.'))return
    this.pending=true;this.notify()
    try{
-      const data=await api('begin',{mode,fastAdvisor:this.prefs.fastAdvisor,codexVoice:this.prefs.codexVoice,id:this.profile.id,transcribe:mode!=='check'&&this.transcribe,micBilling:this.micBilling,recall:this.prefs.recall,
+      const data=await api('begin',{mode,rag:mode!=='check'&&this.bankEnabled,fastAdvisor:this.prefs.fastAdvisor,codexVoice:this.prefs.codexVoice,id:this.profile.id,transcribe:mode!=='check'&&this.transcribe,micBilling:this.micBilling,recall:this.prefs.recall,
           expert:mode==='live'&&this.prefs.expert,web:mode==='live'&&this.prefs.web,minutes:this.prefs.minutes,consent:this.agreed,billing:this.billing,eagerness:this.prefs.eagerness,pace:this.prefs.pace})
+      this.bankTurn=0;this.bankNote=undefined
       this.warning='';this.context='';clearTimeout(this.contextTimer);this.levels=[0,0,0];this.talking=[false,false]
       this.generation++;this.lines=[];this.id=data.id;this.pair=data.pair;this.mode=mode;this.page='call';this.stored=false
       this.manual=[];this.expertNote='';this.expertId='';this.expertSources=[];this.expertPending=false;this.lastInputTime=0;this.lastSent=0
@@ -198,7 +201,7 @@ export class Store{
     const pause=this.stage!=='paused';this.stage=pause?'paused':'listening';this.send('pause',{pause})
     if(pause){this.talking=[false,false];this.levels=[0,0,0]}
     else if(this.mode==='check')this.startTime=performance.now()-1000*this.seconds
-    this.currentCaption='';this.lastInputTime=0;this.seq++;this.context='';this.ai?.pause(pause)
+    this.bankTurn++;this.bankNote=undefined;this.currentCaption='';this.lastInputTime=0;this.seq++;this.context='';this.ai?.pause(pause)
     this.notify()
  }
  cut(){
@@ -238,13 +241,16 @@ export class Store{
      const guest=ev.type==='session.input_transcript.delta'
      this.lines=addDelta(this.lines,ev)
      if(guest){
-       if(!joinCaption(ev.start_ms-this.lastInputTime,ev.delta)||this.currentCaption.length>900){this.seq++;this.currentCaption='';this.lastProbe=''}
+       if(!this.currentCaption||!joinCaption(ev.start_ms-this.lastInputTime,ev.delta)||this.currentCaption.length>900){
+          this.bankTurn++;this.bankNote=undefined
+          this.seq++;this.currentCaption='';this.lastProbe=''
+       }
        this.currentCaption+=ev.delta;this.lastInputTime=ev.end_ms
-       if(this.currentCaption.trim().length>8){
+       if(this.currentCaption.trim().length>(this.bankEnabled?2:8)){
           const id=this.id,seq=++this.seq
           window.setTimeout(()=>{
             if(id!==this.id||seq!==this.seq||!this.ai||this.stage!=='listening')return
-            this.send('probe',{text:this.currentCaption.slice(-700),seq})
+            this.send('probe',{text:this.currentCaption.slice(-700),seq,turn:this.bankTurn})
           },110)
        }
      }
@@ -281,6 +287,11 @@ export class Store{
     if(m.type==='cliReady'&&this.mode==='codex')this.advisor=m.advisor||''
     if(m.type==='cliAnalysis'&&this.mode==='codex'&&this.stage==='listening'&&m.active)this.contextNote('Codex уточняет ответ')
     if(m.type==='cliCaption'&&this.mode==='codex')this.ai?.caption(m.role,m.delta)
+    if(m.type==='bankUpdate'&&this.bankEnabled&&m.turn===this.bankTurn&&this.stage==='listening'&&m.note){
+       const sent=m.state==='accepted'||!!(this.mode==='live'&&this.seq===m.seq&&m.context&&this.ai?.fact(m.context))
+       this.bankNote={note:m.note,ms:m.ms,sent}
+       this.contextNote((sent?'Справка отправлена':'Справка на ПК')+' · '+m.ms+' мс')
+    }
     if(m.type==='evidence'&&this.prefs.recall)this.contextNote('Факт из резюме')
     if(m.type==='expired')return this.finish('Лимит времени достигнут. Передача звука завершена.')
     if(m.type==='detached')return this.finish('Вкладка отключена. Передача звука завершена.')

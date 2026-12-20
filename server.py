@@ -11,7 +11,7 @@ from prep import prepare
 from memory import Recall,changed
 from reading import Reading
 from roles import sample_profile,scope,research_subject
-import live, reference
+import live, reference, rag
 
 S = web.AppKey('persona',object)
 
@@ -21,6 +21,7 @@ class App:
     def __init__(self,test=False):
         self.token=secrets.token_urlsafe(32)
         self.test=test
+        self.bank=None;self.bank_info={'state':'loading'}
         self.cli_info={'state':'test' if test else 'checking'}
         self.cli_lock=asyncio.Lock()
         self.key=''
@@ -35,6 +36,8 @@ class App:
         self.quit=asyncio.Event()
 
     async def init(self):
+        try:self.bank,self.bank_info=await asyncio.to_thread(rag.installed)
+        except Exception:self.bank,self.bank_info=None,{'state':'error'}
         self.initialized=True
         self.ready.set()
         await self.broadcast('status',**self.status())
@@ -57,7 +60,7 @@ class App:
 
     def status(self):
         return dict(ready=self.initialized,platform=self.platform,docs=self.docs,
-                 cloud=bool(self.key),policy=live.VOICE_POLICY,codex=self.cli_info,topics=len(CARDS),job=self.progress)
+                 cloud=bool(self.key),bank=self.bank_info,policy=live.VOICE_POLICY,codex=self.cli_info,topics=len(CARDS),job=self.progress)
 
     async def broadcast(self,kind,**props):
         for ws in list(self.channels):
@@ -109,6 +112,9 @@ class Meeting:
         self.probe_job=None
         self.next_probe=None
         self.delivered=set()
+        self.bank=(st.bank if self.live and m.get('rag') is True and st.bank and
+                   st.bank.pack==scope(p) else None)
+        self.bank_job=None;self.bank_sent_turn=None
         self.recall=bool(m.get('recall',True))
         self.expert=not self.codex and bool(m.get('expert'));self.web=self.expert and bool(m.get('web'))
         self.eager=m.get('eagerness','medium');self.pace=m.get('pace','fast')
@@ -277,9 +283,53 @@ class Meeting:
             text=str(m.get('text',''))[:700]
             self.background_notes(text,m.get('seq'))
             self.probe_epoch+=1
+            turn=m.get('turn')
+            if type(turn) is int and turn>=0:self.search_bank(text,m.get('seq'),turn)
             self.next_probe=(self.probe_epoch,text,m.get('seq'))
             if not self.probe_job or self.probe_job.done():
                 self.probe_job=self.start_job(self.dispatch_probes())
+
+    def search_bank(self, text, seq, turn):
+        """One cancellable lookup, independent of both personal memory and audio."""
+        if not self.bank or turn==self.bank_sent_turn:return
+        if self.bank_job and not self.bank_job.done():self.bank_job.cancel()
+        epoch=self.probe_epoch
+        async def retrieve():
+            # Minimise duplicate lookups while the current clause is still changing.
+            await asyncio.sleep(.115)
+            started=time.perf_counter()
+            def stale():
+                return (self.paused or self.closed or self.probe_epoch!=epoch or
+                        self.st.active is not self or self.bank_sent_turn==turn)
+            if stale():return
+            try:
+                result=await asyncio.wait_for(asyncio.to_thread(self.bank.search,text),.12)
+                elapsed=round((time.perf_counter()-started)*1000,2)
+                if stale():return
+                if elapsed>120:raise asyncio.TimeoutError
+                if result is None:
+                    await self.send('bankUpdate',state='miss',turn=turn,seq=seq,ms=elapsed)
+                    return
+            except Exception:
+                if not stale():
+                    await self.send('bankUpdate',state='skipped',turn=turn,seq=seq,
+                                    ms=round((time.perf_counter()-started)*1000,2))
+                return
+            if stale():return
+            self.bank_sent_turn=turn
+            evidence=result.context()
+            # Do not let a later fragment start a second append while Codex is
+            # acknowledging this one. Stop and pause still cancel all work.
+            state='local'
+            if self.codex and self.voice:
+                try:
+                    if await self.voice.append(evidence):state='accepted'
+                except codex_client.CodexError:
+                    pass
+            if self.closed or self.paused:return
+            await self.send('bankUpdate',state=state,turn=turn,seq=seq,ms=elapsed,
+                            note=result.display(),context='' if self.codex else evidence)
+        self.bank_job=self.start_job(retrieve())
 
     async def append_context(self,text):
         if self.closed or self.paused or not self.voice or not self.recall:return False
@@ -356,13 +406,19 @@ async def api(req):
         m=await req.json()
         op=m['op']
         if op=='status':return web.json_response(st.status())
+        if op=='bankProbe':
+            if not st.bank:return web.json_response({'hit':None,'ms':0})
+            started=time.perf_counter()
+            note=await asyncio.to_thread(st.bank.search,str(m.get('q',''))[:700])
+            return web.json_response({'hit':note.display() if note else None,
+                                      'ms':round((time.perf_counter()-started)*1000,2)})
         if op=='cliStatus':return web.json_response(await st.refresh_cli())
         elif op=='prefs':
             file=st.vault.root/'preferences.dp'
             if 'values' in m:
                 # Whitelist only non-sensitive UI choices. Never persist keys, API consent or billing settings.
                 data=m['values']
-                prefs={k:data[k] for k in ('interrupt','volume','mute','keys','recall','minutes','eagerness','profile','pace','provider','fastAdvisor','codexVoice','overlayScale','overlayOpacity','compact','quietOverlay','device')
+                prefs={k:data[k] for k in ('interrupt','volume','mute','keys','recall','minutes','eagerness','profile','pace','provider','rag','fastAdvisor','codexVoice','overlayScale','overlayOpacity','compact','quietOverlay','device')
                          if k in data and isinstance(data[k],(int,float,bool,str)) and len(str(data[k]))<(240 if k=='device' else 35)}
                 write(file,prefs)
                 return web.json_response(dict(ok=True))

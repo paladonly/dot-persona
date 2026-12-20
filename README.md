@@ -1,6 +1,12 @@
-# Dot Persona · Codex Live
+# Dot Persona · движок RAG
 
-[Windows x64](https://github.com/paladonly/dot-persona/releases/tag/v0.12.0-cli) · [Сборка](РАЗРАБОТКА.md) · [Проверки](Проверки.md) · [Передача разработчику](handoff/ASTRA_GPT_LIVE.md)
+[Сравнение веток, устройство поиска и запуск тестов](RAG.md)
+
+В этой ветке доступен движок без банка. Для испытания с данными выберите [ветку 1С](https://github.com/paladonly/dot-persona/tree/codex/rag-1c) или [ветку Python](https://github.com/paladonly/dot-persona/tree/codex/rag-python). Ниже описана общая голосовая часть.
+
+## Codex Live
+
+[Контрольная версия для Windows x64](https://github.com/paladonly/dot-persona/releases/tag/v0.12.0-cli) · [Сборка](РАЗРАБОТКА.md) · [Проверки](Проверки.md) · [Передача разработчику](handoff/ASTRA_GPT_LIVE.md)
 
 Персональный голосовой помощник для согласованных встреч. Опишите специалиста, его проекты, задачу на встречу и манеру речи. Во время звонка собеседник слышен из выбранной вкладки, а вы слышите подсказку в наушниках и видите её в оверлее. Можно пользоваться любым профилем. В комплекте три примера — Python, 1С и управление продуктом.
 
