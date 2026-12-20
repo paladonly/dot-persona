@@ -71,7 +71,7 @@ def fmt(ms):
 def report(left,right,pairs):
     stats=brief(pairs)
     rows=['# Dot Persona · '+left['suite'],'',
-          '1 — '+left['variant']+'  ','2 — '+right['variant'],'',
+          '1 — '+left['variant'],'2 — '+right['variant'],'',
           'Первая реакция в миллисекундах от конца звуковой реплики. Отрицательная отметка означает '
           'перекрытие с речью. Учитываются все естественные реакции. Это не время до полного решения.',
           'Медианы посчитаны по одним и тем же вопросам. Δ — медиана парных разниц «2 минус 1». '
@@ -94,7 +94,9 @@ def report(left,right,pairs):
                 events=[v for v in row.get('events',[]) if v.get('kind')=='bank']
                 hits=[v for v in events if v.get('key')]
                 if hits:
-                    label=', '.join(f"{e['key']} ({e['status']}, поиск {e['lookupMs']} мс, отметка {e['time']} мс)" for e in hits)
+                    label=', '.join(f"{e['key']} ({e['status']}, поиск {e['lookupMs']} мс, "
+                                    + (f"ожидание паузы {e['holdMs']} мс, " if 'holdMs' in e else '')
+                                    + f"отметка {e['time']} мс)" for e in hits)
                 else:label='без справки'
                 rows.append(f"- Вариант {index}, {row['id']} — {label}.")
     return '\n'.join(rows)+'\n'

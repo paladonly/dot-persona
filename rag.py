@@ -72,12 +72,22 @@ def normalized(text):
     return text
 
 
-def _stem(token):
-    # Keep English names and special methods intact. Short Russian roots tolerate declension.
+def _inflection(token):
+    # Strip ordinary Russian endings before considering an exact API marker.
     if not re.fullmatch('[а-я]+',token):return token
     if len(token)>4:
         token=re.sub(r'(ами|ями|ому|ему|ого|его|иях|иях|ах|ам|ом|ою|ов|ей|ая|ые|ый|ое|ую|ые|ой|ых|ым|ия|ий|ие|ию|а|ы|у|е|и|я)$','',token)
-    return token[:6]
+    return token
+
+def _stem(token):
+    clean=_inflection(token)
+    return clean[:6] if re.fullmatch('[а-я]+',clean) else clean
+
+def exact(text):
+    return frozenset(_inflection(w) for w in WORD.findall(normalized(text)))
+
+def pairs(words):
+    return set(zip(words,words[1:]))
 
 
 def tokens(text):
@@ -114,6 +124,7 @@ class Hit:
     url:str
     question:str
     score:float
+    early:bool=False
 
     def display(self):
         return {'key':self.key,'title':self.title,'fact':self.fact,'boundary':self.boundary,
@@ -154,12 +165,15 @@ def validate(data):
 
 
 class Bank:
-    def __init__(self,data):
+    def __init__(self,data,*,replay_v0120=False):
         validate(data)
+        # Only the offline comparison tool sets this flag. No network/client override.
+        self.replay_v0120=replay_v0120
         self.pack=data['pack']
         self.cards={}
         self.index=defaultdict(set)
         self.count=Counter()
+        self.anchors={}
         self.docs={}
         self.url=f"https://github.com/{data['repo']}/blob/{data['commit']}/{data['file']}"
         self.info=dict(state='ready',pack=self.pack,cards=len(data['cards']),questions=len(data['questions']),
@@ -179,6 +193,8 @@ class Bank:
             tf.update(set().union(*rows.values()))
             self.docs[key]=(core,strong,veto,rows,tf,sum(tf.values()))
             self.cards[key]=card
+            words=tokens(card['title'])
+            self.anchors[key]=(exact(card['strong']),frozenset(words),pairs(words))
         n=len(self.docs)
         self.idf={t:math.log1p((n-df+.5)/(df+.5)) for t,df in self.count.items()}
         self.mean=sum(d[-1] for d in self.docs.values())/n or 1
@@ -188,7 +204,10 @@ class Bank:
         raw=text.strip().lower().replace('ё','е')
         if (not raw or BLOCK.search(raw) or REFUSAL.search(raw) or PERSONAL.search(raw)
                 or classify_personal(raw)):return None
-        query=set(tokens(raw))
+        words=tokens(raw)
+        sequence=pairs(words)
+        complete=exact(raw)
+        query=set(words)
         if not query:return None
         candidates=set().union(*(self.index.get(t,()) for t in query))
         ranked=[]
@@ -196,18 +215,28 @@ class Bank:
             core,strong,veto,rows,tf,length=self.docs[key]
             if veto&query:continue
             confirmed=core&query
-            keyword=bool(strong&query)
+            markers,title,adjacent=self.anchors[key]
+            # Short stems support recall but must not make an unrelated word
+            # such as процесс an exact match for a long platform identifier.
+            tagged=strong&query if self.replay_v0120 else markers&complete
+            keyword=bool(tagged)
+            subject=title&query
+            together=adjacent&sequence
             if not confirmed:continue
             row_hits={i:query&bag for i,bag in rows.items()}
             row=max(rows,key=lambda i:(len(row_hits[i]),-int(i)),default='')
             bank_overlap=row_hits.get(row,set())
             matched=confirmed|bank_overlap
-            if not keyword and (len(matched)<2 or
-                    (len(confirmed)<2 and len(bank_overlap)<2)):continue
+            if not keyword and len(confirmed)<2:
+                if not self.replay_v0120 or len(bank_overlap)<2:continue
             # One broad term is insufficient. A specific API name can stand alone.
             f=1.25*(.72+.28*length/self.mean)
             score=sum(self.idf[t]*tf[t]*2.25/(tf[t]+f) for t in sorted(matched))
-            score+=1.75*min(2,len(strong&query))+.72*min(3,len(bank_overlap))
+            overlap=.72*min(3,len(bank_overlap))
+            if self.replay_v0120:
+                score+=1.75*min(2,len(tagged))+overlap
+            else:
+                score+=3.5*min(2,len(tagged))+overlap+.8*len(subject)+1.4*len(together)
             if not keyword and score<4.2:continue
             ranked.append((score,key,row,keyword,confirmed))
         ranked.sort(key=lambda hit:(-hit[0],hit[1]))
@@ -215,8 +244,9 @@ class Bank:
         score,key,row,keyword,confirmed=ranked[0]
         if len(ranked)>1 and ranked[1][0]>score*.93 and not keyword and len(confirmed)<3:return None
         c=self.cards[key]
+        early=self.replay_v0120 or len(confirmed)>=5 or (keyword and len(confirmed)>=2)
         return Hit(key,c['title'],c['fact'],c['boundary'],c['url'],
-                   self.url+'#L'+row if row else '',score)
+                   self.url+'#L'+row if row else '',score,early)
 
 
 def load(path=DEFAULT_PATH):

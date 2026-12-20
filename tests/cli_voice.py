@@ -78,7 +78,7 @@ async def run(args):
                      minutes=min(15,2+len(args.ids)),keys=False)
         write(st.vault.root/'preferences.dp',prefs)
         meta = dict(suite=args.suite,profile=not args.without_profile,
-                    plan=args.ids,scenario=bio if prefs['recall'] else '',variant=('rag-'+args.suite if enabled else 'rag-off'),bank=st.bank_info if enabled else None,protocol='cli-voice-1',source='handoff/LIVE_TEST.html')
+                    plan=args.ids,scenario=bio if prefs['recall'] else '',variant=('rag-'+args.suite+'-v0121' if enabled else 'rag-off'),bank=st.bank_info if enabled else None,protocol='cli-voice-1',source='handoff/LIVE_TEST.html')
         voice=server.live.voice_instructions(profile,prefs['recall'])
         meta['instructionsSha256']=hashlib.sha256(json.dumps(voice,sort_keys=True).encode()).hexdigest()
         assert not st.key

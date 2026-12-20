@@ -14,6 +14,9 @@ from roles import sample_profile,scope,research_subject
 import live, reference, rag
 
 S = web.AppKey('persona',object)
+BANK_LEVEL=.008
+BANK_QUIET=.28
+BANK_WAIT=.72
 
 def millis():return int(time.monotonic()*1000)
 
@@ -115,6 +118,7 @@ class Meeting:
         self.bank=(st.bank if self.live and m.get('rag') is True and st.bank and
                    st.bank.pack==scope(p) else None)
         self.bank_job=None;self.bank_sent_turn=None
+        self.last_guest_sound=0.0
         self.recall=bool(m.get('recall',True))
         self.expert=not self.codex and bool(m.get('expert'));self.web=self.expert and bool(m.get('web'))
         self.eager=m.get('eagerness','medium');self.pace=m.get('pace','fast')
@@ -240,6 +244,8 @@ class Meeting:
                 if not client.closed:await client.send_bytes(frame)
         pcm=frame[1:]
         level=microphone.measure(pcm)
+        if ch==1 and self.bank and level>=BANK_LEVEL:
+            self.last_guest_sound=time.monotonic()
         if millis()-self.rate[ch-1]>75:
             self.rate[ch-1]=millis()
             await self.send('level',ch=ch,value=min(1,level*7))
@@ -315,8 +321,24 @@ class Meeting:
                     await self.send('bankUpdate',state='skipped',turn=turn,seq=seq,
                                     ms=round((time.perf_counter()-started)*1000,2))
                 return
+            # Two generic words are often just the beginning of a different
+            # question. Let more captions replace this candidate while the
+            # guest is still talking. Never delay or mute either audio track.
+            gate_start=time.monotonic()
+            if not result.early:
+                deadline=gate_start+BANK_WAIT
+                while not stale():
+                    now=time.monotonic()
+                    remaining=self.last_guest_sound+BANK_QUIET-now
+                    if remaining<=0:break
+                    if now>=deadline:
+                        await self.send('bankUpdate',state='skipped',turn=turn,seq=seq,ms=elapsed,
+                                        holdMs=round((now-gate_start)*1000,1))
+                        return
+                    await asyncio.sleep(min(remaining,deadline-now))
             if stale():return
             self.bank_sent_turn=turn
+            hold=round((time.monotonic()-gate_start)*1000,1)
             evidence=result.context()
             # Do not let a later fragment start a second append while Codex is
             # acknowledging this one. Stop and pause still cancel all work.
@@ -327,7 +349,7 @@ class Meeting:
                 except codex_client.CodexError:
                     pass
             if self.closed or self.paused:return
-            await self.send('bankUpdate',state=state,turn=turn,seq=seq,ms=elapsed,
+            await self.send('bankUpdate',state=state,turn=turn,seq=seq,ms=elapsed,holdMs=hold,early=result.early,
                             note=result.display(),context='' if self.codex else evidence)
         self.bank_job=self.start_job(retrieve())
 
