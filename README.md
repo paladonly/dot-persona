@@ -1,8 +1,10 @@
-# Dot Persona · движок RAG
+# Dot Persona · Codex Live и поиск по Python
 
-[Сравнение веток, устройство поиска и запуск тестов](RAG.md)
+[Скачать для Windows x64](https://github.com/paladonly/dot-persona/releases/download/v0.12.0-rag-python/Dot-Persona-0.12.0-rag-python-win-x64.zip) · [Релиз и SHA-256](https://github.com/paladonly/dot-persona/releases/tag/v0.12.0-rag-python) · [Источники вопросов](bank_sources/README.md) · [Сравнение веток](RAG.md)
 
-В этой ветке доступен движок без банка. Для испытания с данными выберите [ветку 1С](https://github.com/paladonly/dot-persona/tree/codex/rag-1c) или [ветку Python](https://github.com/paladonly/dot-persona/tree/codex/rag-python). Ниже описана общая голосовая часть.
+Выберите «Пример · Python» и откройте **Настройки → Банк вопросов**. Проверьте произвольный вопрос до звонка. Это локальный поиск по 166 вопросам и 96 справкам. В разговоре его можно отключить отдельно от опыта персоны. В других специальностях этот банк не работает. Голос использует лимиты Codex.
+
+[Скачать текстовую слепую проверку](https://raw.githubusercontent.com/paladonly/dot-persona/codex/rag-python/benchmarks/rag-python/blind.html) · [Результаты голосового сравнения](Проверки.md). Сохраните HTML локально и открывайте результаты после оценки.
 
 ## Codex Live
 

@@ -12,3 +12,7 @@
 ## Голос и подготовка
 
 Используется установленный пользователем [Codex CLI](https://github.com/openai/codex) со входом через ChatGPT или прямой OpenAI API. Codex CLI не включён в архив. В поставке нет весов нейросетей, локального распознавателя и генератора ответов. Тестовые аудиофразы в LIVE_TEST.html заранее синтезированы и содержат вымышленные ситуации. Индекс справки 1С создаётся только для выбранного профиля при установленной платформе. Справочная база 1С, данные предприятий и учётные данные не включены в поставку.
+
+## Банк вопросов · Python
+
+[yakimka/python_interview_questions](https://github.com/yakimka/python_interview_questions/blob/d4e0aed6ee8a20e92375d53f11aeac0ace78d2e9/questions.md), MIT. [Сведения об источнике](bank_sources/README.md) и [полный текст лицензии](bank_sources/UPSTREAM-LICENSE.txt). В Windows ZIP файл находится в licenses/questions-MIT.txt.
