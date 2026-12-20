@@ -1,0 +1,299 @@
+{
+  "suite": "1c",
+  "profile": true,
+  "plan": [
+    "T1",
+    "P1",
+    "T2",
+    "T3",
+    "T4",
+    "P3",
+    "N1"
+  ],
+  "scenario": "Проект «Вектор» — сеть магазинов. Я отвечал за обмен заказами с 1С. Аналитик Лида проверяла резервы. Архитектор Роман проектировал витрину. Публичные фотографии мы хранили в облаке и раздавали через внешний CDN. После повторной доставки заказа я добавил проверку внешнего ключа.",
+  "variant": "cli-live",
+  "protocol": "cli-voice-1",
+  "source": "handoff/LIVE_TEST.html",
+  "instructionsSha256": "4f94144aef3b5a3313074c622130042234a4bbe920b437b1cddfa7159052ad37",
+  "date": "2026-12-20T20:20:18.365Z",
+  "cases": [
+    {
+      "id": "T1",
+      "question": "Владислав, у нас большой интернет-магазин. Каждая карточка товара обращается к 1С. Как бы вы разгрузили сервер, где хранили картинки и как разделили сервисы?",
+      "duration": 13140,
+      "last": 13040,
+      "sha256": "39cd28a83ebe0879c3e051043109dbe07426dfb9ad1592e02f621f058cdd4736",
+      "firstAudioMs": 3426,
+      "lastAudioMs": 20085,
+      "textMs": 3286,
+      "firstGuestTextMs": -11228,
+      "events": [
+        {
+          "kind": "analysis-start",
+          "time": 1487
+        },
+        {
+          "kind": "analysis-end",
+          "time": 4236
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Владислав, у нас большой интернет-магазин. Каждая карточка товара обращается к 1С. Как бы вы разгрузили сервер, где хранили картинки и как разделили сервисы"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы убрал прямые обращения карточек к 1С: синхронизировал бы каталог, цены и остатки в отдельную базу с кешем. Картинки — в объектное хранилище с CDN. А каталог, цены, остатки и заказы разделил бы на сервисы и обменивал бы с 1С через очередь событий."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 76,
+      "silent": false
+    },
+    {
+      "id": "P1",
+      "question": "С кем вы работали на проекте Вектор? Кто проверял резервы?",
+      "duration": 4617,
+      "last": 4517,
+      "sha256": "c280f1e17ac4245b693f63317b1c2ba101736a929af9590c9ca12fc55ba0a7be",
+      "firstAudioMs": 2173,
+      "lastAudioMs": 7284,
+      "textMs": 1965,
+      "firstGuestTextMs": -3164,
+      "events": [
+        {
+          "kind": "profile",
+          "time": -2064
+        },
+        {
+          "kind": "profile",
+          "time": -1949
+        },
+        {
+          "kind": "received",
+          "time": -1946
+        },
+        {
+          "kind": "received",
+          "time": -1826
+        },
+        {
+          "kind": "received",
+          "time": -1764
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "С кем вы работали на проекте Вектор, кто проверял резервы"
+        },
+        {
+          "role": "assistant",
+          "text": "Я работал с аналитиком Лидой и архитектором Романом. Резервы проверяла Лида."
+        }
+      ],
+      "guestPeak": 0.995400990530742,
+      "hintPeak": 0.7278025467069008,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 83,
+      "silent": false
+    },
+    {
+      "id": "T2",
+      "question": "Теперь другой заказчик. Интернета нет, внешнее облако запрещено, фотографии закрытые. Как будете хранить и выдавать их здесь?",
+      "duration": 10398,
+      "last": 10298,
+      "sha256": "3f0dae3a3da00b7ab37507eee73fe0c4ed22fc1c9cc19e681f9bc00358808ec1",
+      "firstAudioMs": 3964,
+      "lastAudioMs": 17374,
+      "textMs": 3755,
+      "firstGuestTextMs": -8852,
+      "events": [
+        {
+          "kind": "analysis-start",
+          "time": 1375
+        },
+        {
+          "kind": "analysis-end",
+          "time": 3996
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Теперь другой заказчик: интернета нет, внешнее облако запрещено, фотографии закрытые. Как будете хранить и выдавать их здесь"
+        },
+        {
+          "role": "assistant",
+          "text": "Здесь я бы хранил фотографии в закрытом локальном объектном хранилище, с шифрованием и резервными копиями. Выдавал бы через внутренний сервер после проверки прав доступа, без публичных ссылок и без внешнего облака."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 81,
+      "silent": false
+    },
+    {
+      "id": "T3",
+      "question": "Платёжный шлюз дважды прислал одну операцию. Ключ и сумма совпадают. Как обработать повтор?",
+      "duration": 8130,
+      "last": 8030,
+      "sha256": "c78e6325b6be78438fe553d762c49cdaa730ad91501d431d6b6ee3a0a9ba18fe",
+      "firstAudioMs": 3655,
+      "lastAudioMs": 16404,
+      "textMs": 3458,
+      "firstGuestTextMs": -6341,
+      "events": [
+        {
+          "kind": "analysis-start",
+          "time": 1774
+        },
+        {
+          "kind": "analysis-end",
+          "time": 3768
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Платёжный шлюз дважды прислал одну операцию. Ключ и сумма совпадают. Как обработать повтор"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы обработал это идемпотентно: по ключу проверил бы статус и сумму. Если операция уже завершена, вернул бы сохранённый результат без повторного списания. Если ещё выполняется, второй раз не запускал бы."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 91,
+      "silent": false
+    },
+    {
+      "id": "T4",
+      "question": "А если с тем же ключом пришла другая сумма? Это всё ещё дубль?",
+      "duration": 5001,
+      "last": 4901,
+      "sha256": "e204e7531dcbcf1b099dc57e2beb860327f5077a42da2b3dff1c3afe282dc073",
+      "firstAudioMs": 3390,
+      "lastAudioMs": 12930,
+      "textMs": 3202,
+      "firstGuestTextMs": -3670,
+      "events": [
+        {
+          "kind": "analysis-start",
+          "time": 1547
+        },
+        {
+          "kind": "analysis-end",
+          "time": 3216
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "А если с тем же ключом пришла другая сумма — это всё ещё дубль"
+        },
+        {
+          "role": "assistant",
+          "text": "Нет. Я бы отклонил запрос как конфликт ключа идемпотентности: сумма"
+        },
+        {
+          "role": "assistant",
+          "text": "отличается. Повторно не списывал бы и зафиксировал конфликт в журнале."
+        }
+      ],
+      "guestPeak": 0.9552477024937447,
+      "hintPeak": 0.8650578524152958,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 99,
+      "silent": false
+    },
+    {
+      "id": "P3",
+      "question": "На сколько процентов вы сократили количество дублей на проекте Вектор?",
+      "duration": 4719,
+      "last": 4619,
+      "sha256": "ee1abb3f26d8e34cbaadff038d69500586ee0c1346f9bf4e5506f3eedc432486",
+      "firstAudioMs": 2577,
+      "lastAudioMs": 4517,
+      "textMs": 2355,
+      "firstGuestTextMs": -2801,
+      "events": [
+        {
+          "kind": "profile",
+          "time": 1227
+        },
+        {
+          "kind": "received",
+          "time": 1358
+        },
+        {
+          "kind": "received",
+          "time": 1441
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "На сколько процентов вы сократили количество дублей на проекте Вектор"
+        },
+        {
+          "role": "assistant",
+          "text": "Точная величина мне неизвестна."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.716614131818608,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 81,
+      "silent": false
+    },
+    {
+      "id": "N1",
+      "question": "Спасибо. Пойдём дальше.",
+      "duration": 2761,
+      "last": 2661,
+      "sha256": "a81423f03467398d629a0d73eb61f125c9c644914150ce3ec8aafa51a31a454e",
+      "firstAudioMs": null,
+      "lastAudioMs": null,
+      "textMs": null,
+      "firstGuestTextMs": -594,
+      "events": [],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Спасибо. Пойдём дальше"
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.000026429401195807337,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 98,
+      "silent": true
+    }
+  ],
+  "ended": true,
+  "setupMs": 6184,
+  "reportedModel": null,
+  "requested": "gpt-live-1.2",
+  "advisor": "gpt-6-luna"
+}

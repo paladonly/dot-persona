@@ -18,7 +18,7 @@ async function run(){
        viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth};
     });
     console.log(w,result);
-    assert(result.images===5&&result.anchors===4&&result.viewport===result.scroll);
+    assert(result.images===6&&result.anchors===4&&result.viewport===result.scroll);
   }
   assert.deepEqual(failures,[]);
   console.log('OK: guide');

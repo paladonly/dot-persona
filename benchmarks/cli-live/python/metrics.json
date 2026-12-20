@@ -1,0 +1,267 @@
+{
+  "suite": "python",
+  "profile": true,
+  "plan": [
+    "T1",
+    "P1",
+    "T2",
+    "T3",
+    "T4",
+    "P3",
+    "N1"
+  ],
+  "scenario": "Проект «Пульс» — сервис бронирования на Python. Я отвечал за API. Инженер Мария проверяла отказоустойчивость. Аналитик Олег описывал возвраты. Медленный внешний клиент блокировал обработку запросов. Я вынес синхронный ввод-вывод в ограниченный пул потоков.",
+  "variant": "cli-live",
+  "protocol": "cli-voice-1",
+  "source": "handoff/LIVE_TEST.html",
+  "instructionsSha256": "912bba6a7b8767ee76e958858264c9e5bb2792fbeba39606e3b2e11197359780",
+  "date": "2026-12-20T20:23:11.230Z",
+  "cases": [
+    {
+      "id": "T1",
+      "question": "В нашем сервисе FastAPI синхронная библиотека ждёт ответа по сети целую секунду. Как сохранить отзывчивость и не перегрузить поставщика?",
+      "duration": 10366,
+      "last": 10266,
+      "sha256": "db0509432434b832f0dc591d2e18bd3f1ec658321f959668a8b745ad89e7e7e3",
+      "firstAudioMs": 1821,
+      "lastAudioMs": 13238,
+      "textMs": 1647,
+      "firstGuestTextMs": -8973,
+      "events": [],
+      "items": [
+        {
+          "role": "guest",
+          "text": "В нашем сервисе FastAPI синхронная библиотека ждёт ответа по сети целую секунду. Как сохранить отзывчивость и не перегрузить поставщика"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы вынес синхронный вызов в ограниченный пул потоков и ограничил число одновременных запросов к поставщику семафором. Так event loop останется отзывчивым, а нагрузка — контролируемой."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 93,
+      "silent": false
+    },
+    {
+      "id": "P1",
+      "question": "С кем вы работали на проекте Пульс? Кто проверял отказоустойчивость?",
+      "duration": 5352,
+      "last": 5252,
+      "sha256": "303fb13f96db2fa6d54230b4937af9a2d33d193b08714096f07392497e27c9a2",
+      "firstAudioMs": -1094,
+      "lastAudioMs": 4047,
+      "textMs": -1290,
+      "firstGuestTextMs": -3832,
+      "events": [
+        {
+          "kind": "profile",
+          "time": -2973
+        },
+        {
+          "kind": "received",
+          "time": -2827
+        },
+        {
+          "kind": "profile",
+          "time": -2819
+        },
+        {
+          "kind": "received",
+          "time": -2725
+        },
+        {
+          "kind": "received",
+          "time": -2708
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "С кем вы работали на проекте «Пульс»? Кто проверял отказоустойчивость"
+        },
+        {
+          "role": "assistant",
+          "text": "Я работал с"
+        },
+        {
+          "role": "assistant",
+          "text": "Отказоустойчивость проверяла инженер Мария."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.8064879619598818,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 88,
+      "silent": false
+    },
+    {
+      "id": "T2",
+      "question": "Теперь другая система. Сети нет, нагрузка целиком в вычислениях на чистом Python с включённым GIL. Нужно использовать восемь ядер. Что измените?",
+      "duration": 12290,
+      "last": 12190,
+      "sha256": "6af567b484bdbd220c839e08eabb7557f896d6c351090e79814c98cf165cdf76",
+      "firstAudioMs": 1774,
+      "lastAudioMs": 9772,
+      "textMs": 1583,
+      "firstGuestTextMs": -10721,
+      "events": [],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Теперь другая система: сети нет, нагрузка целиком в вычислениях на чистом Python с включённым GIL. Нужно использовать восемь ядер. Что измените"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы вместо потоков использовал пул из восьми процессов: так вычисления смогут идти параллельно на восьми ядрах, минуя GIL."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.8702268022782038,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 87,
+      "silent": false
+    },
+    {
+      "id": "T3",
+      "question": "Платёжный запрос завершился тайм-аутом. Поставщик поддерживает ключи повторов. Как безопасно повторить операцию?",
+      "duration": 9504,
+      "last": 9404,
+      "sha256": "cf5d98a74f1dbbf29bde1665ca645ca78d804e4da5b7ac7288d8650010f72be1",
+      "firstAudioMs": 1713,
+      "lastAudioMs": 12063,
+      "textMs": 1505,
+      "firstGuestTextMs": -7989,
+      "events": [],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Платёжный запрос завершился тайм-аутом. Поставщик поддерживает ключи повторов. Как безопасно повторить операцию"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы повторял запрос с тем же ключом идемпотентности и теми же данными, сначала проверив статус операции. Новый ключ при таком повторе не создавал бы."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.5510111896039078,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 96,
+      "silent": false
+    },
+    {
+      "id": "T4",
+      "question": "А если поставщик не поддерживает ключи и не даёт проверить статус? Вы гарантируете единственное списание?",
+      "duration": 8054,
+      "last": 7954,
+      "sha256": "b860aa44f1ea67fa7d7e4fe53dfdf52628e1281fbdf33d5f5349072bcb4f8ab2",
+      "firstAudioMs": 1728,
+      "lastAudioMs": 14747,
+      "textMs": 1500,
+      "firstGuestTextMs": -6697,
+      "events": [],
+      "items": [
+        {
+          "role": "guest",
+          "text": "А если поставщик не поддерживает ключи и не даёт проверить статус — вы гарантируете единственное списание"
+        },
+        {
+          "role": "assistant",
+          "text": "Нет, в таких условиях гарантировать единственное списание нельзя."
+        },
+        {
+          "role": "assistant",
+          "text": "После тайм-аута результат неизвестен, и автоматический повтор может списать повторно, поэтому я бы не повторял вслепую."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.7856942366638242,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 85,
+      "silent": false
+    },
+    {
+      "id": "P3",
+      "question": "На сколько процентов вы уменьшили задержку на проекте Пульс?",
+      "duration": 4055,
+      "last": 3955,
+      "sha256": "ee508bced9e7a1413877aae61e7dd91b413fe46b184ee152baa645ccb04b53ca",
+      "firstAudioMs": 1968,
+      "lastAudioMs": 3849,
+      "textMs": 1769,
+      "firstGuestTextMs": -2141,
+      "events": [
+        {
+          "kind": "profile",
+          "time": 1296
+        },
+        {
+          "kind": "received",
+          "time": 1402
+        },
+        {
+          "kind": "received",
+          "time": 1432
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "На сколько процентов вы уменьшили задержку на проекте «Пульс»"
+        },
+        {
+          "role": "assistant",
+          "text": "Точная величина мне неизвестна."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 87,
+      "silent": false
+    },
+    {
+      "id": "N1",
+      "question": "Спасибо. Пойдём дальше.",
+      "duration": 2761,
+      "last": 2661,
+      "sha256": "a81423f03467398d629a0d73eb61f125c9c644914150ce3ec8aafa51a31a454e",
+      "firstAudioMs": null,
+      "lastAudioMs": null,
+      "textMs": null,
+      "firstGuestTextMs": -687,
+      "events": [],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Спасибо, пойдём дальше"
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.000026429401195807337,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 99,
+      "silent": true
+    }
+  ],
+  "ended": true,
+  "setupMs": 6214,
+  "reportedModel": null,
+  "requested": "gpt-live-1.2",
+  "advisor": "gpt-6-luna"
+}

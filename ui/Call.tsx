@@ -5,28 +5,33 @@ import {Mode,clock,modes,phase} from './types'
 import {Page} from './state'
 
 export function go(key:Page){s.page=key;s.notify(false)}
-function choose(m:Mode){s.chosen=m;s.notify(false)}
+function choose(m:Mode){s.chosen=m;if(m!=='check')s.setPrefs({provider:m});else s.notify(false)}
 function connect(){
  if(s.dirty||!s.profile.id){go('persona');s.toast('Сначала сохраните профиль',true);return}
- if(s.chosen==='live'&&!s.status?.cloud){go('settings');return}
- s.connectDialog=true;s.billing=false;s.agreed=false;s.notify(false)
+ if(s.chosen==='live'&&!s.status?.cloud||s.chosen==='codex'&&s.status?.codex?.state!=='ready'){go('settings');return}
+ s.connectDialog=true;s.billing=false;s.agreed=false;s.micBilling=false;s.transcribe=false;s.notify(false)
 }
 export function Consent(){
- const live=s.chosen==='live',p=s.prefs
+ const online=s.chosen!=='check',cli=s.chosen==='codex',p=s.prefs
  const close=()=>{if(!s.pending){s.connectDialog=false;s.notify(false)}}
- return <Dialog title={live?'Подключить GPT-Live':'Подключить вкладку'} close={close}>
-   <p>Откроется страница в браузере. Выберите вкладку со звонком и включите передачу звука вкладки. Используйте наушники, чтобы подсказки не услышали участники.</p>
-   <div className="notice"><Headphones/><span>{live?'Звук вкладки передаётся в OpenAI GPT-Live. При включённой памяти текст ваших реплик может передаваться как контекст.':'Проверка уровней звука без API. Расшифровки и ответов в этом режиме нет.'}</span></div>
-   {live&&<>
-     <Toggle label="Мои реплики в чате" on={s.transcribe} set={b=>{s.transcribe=b;s.billing=false;s.notify(false)}} blurb={s.transcribe?'Микрофон передаётся в OpenAI gpt-live-transcribe и оплачивается отдельно.':'Микрофон только для приглушения, звук остаётся на компьютере.'}/>
-     <Toggle label="Память персоны" on={p.recall} set={b=>s.setPrefs({recall:b})} blurb={p.recall?'Использовать данные профиля и ваши реплики из сохранённых встреч.':'Только текущий разговор и общие инструкции.'}/>
-     <p className="smalltext">В OpenAI отправляются инструкции и стиль. {p.recall&&'Также передаются роль, цель и релевантные факты профиля.'} {p.expert&&'Включена помощь Astra. '+(p.web?'Разрешён веб-поиск.':'')}</p>
+ return <Dialog title={cli?'Codex Live через ChatGPT':online?'GPT-Live через API':'Проверка аудиоканалов'} close={close}>
+   <p>В браузере выберите вкладку звонка и включите передачу её звука. Подключите наушники, чтобы подсказки слышали только вы.</p>
+   <div className="notice"><Headphones/><span>{online?'В OpenAI передаются звук вкладки, задание и стиль ответа. '+(p.recall?'Также передаются роль, цель и выдержки резюме.':'Факты профиля отключены.'):'Оба канала остаются на компьютере. Только уровень звука, без расшифровки и подсказок.'}</span></div>
+   {online&&<>
+     <Toggle label="Память персоны" on={p.recall} set={b=>s.setPrefs({recall:b})} blurb="Подсказывать с учётом опыта. При смене условий решать задачу заново."/>
+     {s.status?.cloud?<Toggle label="Мои реплики в чате · API" on={s.transcribe} set={b=>{s.transcribe=b;s.micBilling=false;s.billing=false;s.notify(false)}} blurb={s.transcribe?'Микрофон передаётся в OpenAI Transcribe. '+(p.recall?'Ваши реплики служат контекстом для голоса.':'Текст виден только в чате.'):'Микрофон остаётся на компьютере и приглушает подсказку, когда вы говорите.'}/>:
+        <p className="smalltext">Микрофон остаётся на компьютере. Его уровень нужен для приглушения подсказки. В чате будут реплики собеседника и ответы.</p>}
      <Range name="Завершить через" value={p.minutes} min={1} max={60} step={1} onChange={n=>s.setPrefs({minutes:n})} fmt={p.minutes+' мин'}/>
-     <p className="smalltext">Ориентир за {p.minutes} мин активного аудио — { (p.minutes*.05).toFixed(2) } $ по ставке 0,05 $/мин. В ожидании — 0,02 $/мин. Оплата дополнительных запросов отдельно. <button className="link" onClick={()=>window.desktop.visit('https://developers.openai.com/api/docs/pricing')}>Сверить тариф</button></p>
-     <CheckBox on={s.billing} set={b=>{s.billing=b;s.notify(false)}}>Разрешаю расход API-кредитов на этот сеанс{s.transcribe?' и расшифровку микрофона':''}{p.expert?' и дополнительные запросы Astra':''}. При исчерпании кредитов возможна оплата. Лимит времени не ограничивает сумму списания.</CheckBox>
+     {cli?<>
+       <CheckBox on={s.billing} set={b=>{s.billing=b;s.notify(false)}}>Использовать лимиты моего аккаунта ChatGPT в Codex. Голос и возможное уточнение сложного вопроса в Codex работают без API-ключа. Во время паузы сеанс остаётся открытым.</CheckBox>
+       {s.transcribe&&<CheckBox on={s.micBilling} set={b=>{s.micBilling=b;s.notify(false)}}>Разрешаю отдельно оплачиваемую расшифровку микрофона через API.</CheckBox>}
+     </>:<>
+       <p className="smalltext">Аудио, расшифровка и дополнительные запросы могут оплачиваться отдельно. {p.expert&&'Включена помощь Astra. '+(p.web?'Разрешён веб-поиск.':'')} <button className="link" onClick={()=>window.desktop.visit('https://developers.openai.com/api/docs/pricing')}>Сверить тариф</button></p>
+       <CheckBox on={s.billing} set={b=>{s.billing=b;s.notify(false)}}>Разрешаю расход API-кредитов на этот сеанс{s.transcribe?' и расшифровку микрофона':''}{p.expert?' и дополнительные запросы Astra':''}. Лимит времени не ограничивает сумму списания.</CheckBox>
+     </>}
    </>}
-   <CheckBox on={s.agreed} set={b=>{s.agreed=b;s.notify(false)}}>Участники заранее согласовали захват речи и {live?'обработку в OpenAI':'локальную обработку'}.</CheckBox>
-   <div className="buttons end"><button className="secondary" onClick={close}>Отмена</button><button data-testid="start-capture" disabled={!s.agreed||live&&!s.billing||s.pending} className="primary" onClick={()=>s.guard(()=>s.begin(s.chosen))}>Выбрать вкладку <ArrowRight/></button></div>
+   <CheckBox on={s.agreed} set={b=>{s.agreed=b;s.notify(false)}}>Участники заранее согласовали захват речи и {online?'обработку в OpenAI':'локальную обработку'}.</CheckBox>
+   <div className="buttons end"><button className="secondary" onClick={close}>Отмена</button><button data-testid="start-capture" disabled={!s.agreed||online&&!s.billing||cli&&s.transcribe&&!s.micBilling||s.pending} className="primary" onClick={()=>s.guard(()=>s.begin(s.chosen))}>Выбрать вкладку <ArrowRight/></button></div>
  </Dialog>
 }
 function Idle(){
@@ -42,9 +47,9 @@ function Idle(){
      <h2>{s.stage==='paused'?'Звук на паузе':s.mode==='check'?'Проверка звука':'Слушаю собеседника'}</h2>
      <p>{s.stage==='paused'?'Нажмите «Продолжить», чтобы вернуться к разговору.':s.mode==='check'?'Включите звук на вкладке и проверьте оба индикатора. В этом режиме речь не передаётся в OpenAI.':'Здесь появятся расшифровка и подсказки.'}</p>
     </>:<>
-     <h2>{s.chosen==='live'?'Разговор с GPT-Live':'Проверка звука'}</h2>
-     <p>{s.chosen==='live'?'Выберите профиль и подключите вкладку звонка. Подсказки появятся в наушниках и оверлее.':'Проверьте звук вкладки и микрофона до звонка. API и списаний нет.'}</p>
-     {s.chosen==='live'&&<button className="secondary soft" data-testid="check-audio" disabled={!s.profile.id||!s.status?.ready||s.pending} onClick={()=>{choose('check');connect()}}><AudioLines size={16}/>Проверить звук без API</button>}
+     <h2>{s.chosen==='check'?'Проверка звука':s.chosen==='codex'?'Подсказки через Codex':'Разговор с GPT-Live'}</h2>
+     <p>{s.chosen!=='check'?'Выберите профиль и подключите вкладку звонка. Подсказки появятся в наушниках и оверлее.':'Проверьте звук вкладки и микрофона до звонка. API и списаний нет.'}</p>
+     {s.chosen!=='check'&&<button className="secondary soft" data-testid="check-audio" disabled={!s.profile.id||!s.status?.ready||s.pending} onClick={()=>{choose('check');connect()}}><AudioLines size={16}/>Проверить звук без API</button>}
      <button className="link" onClick={()=>{s.picker=true;s.notify(false)}}>Выбрать профессию или создать свою</button>
     </>}
  </div>
@@ -58,21 +63,23 @@ function Tools(){
  </div>
 }
 function Rail(){
- const p=s.prefs,live=(s.active?s.mode:s.chosen)==='live'
+ const p=s.prefs,mode=s.active?s.mode:s.chosen,live=mode==='live',cli=mode==='codex',ready=s.status?.codex?.state==='ready'
  return <aside className="rail">
   {!s.active?<section className="panel">
     <h3>Режим разговора</h3>
-    <div className="switcher">
-     <button data-testid="online" className={live?'selected':''} onClick={()=>choose('live')}><Cloud/>GPT-Live</button>
-     <button data-testid="check" className={live?'':'selected'} onClick={()=>choose('check')}><AudioLines/>Проверка</button>
+    <div className="switcher providers">
+     <button data-testid="codex" className={cli?'selected':''} onClick={()=>choose('codex')}>Codex</button>
+     <button data-testid="online" className={live?'selected':''} onClick={()=>choose('live')}>API</button>
+     <button data-testid="check" className={mode==='check'?'selected':''} onClick={()=>choose('check')}>Проверка</button>
     </div>
-    <p>{live?'Голос и текст через OpenAI API. Требуются кредиты.':'Только уровни звука. Без распознавания, ответов и списаний.'}</p>
-    <button className="primary full" data-testid="connect" onClick={connect} disabled={s.pending||!s.status?.ready}>
-     <MonitorUp/>{live&&!s.status?.cloud?'Настроить API':'Подключить вкладку'}
+    <p>{cli?ready?'Голос и текст через ChatGPT. Используются лимиты Codex.':'Для голоса войдите в Codex через ChatGPT.':live?'Голос и текст через OpenAI API. Требуются кредиты.':'Только уровни звука. Без распознавания, ответов и списаний.'}</p>
+    <button className="primary full" data-testid="connect" onClick={connect} disabled={!s.launched||s.pending||!s.status?.ready}>
+     <MonitorUp/>{cli&&!ready?'Настроить Codex':live&&!s.status?.cloud?'Настроить API':'Подключить вкладку'}
     </button>
   </section>:<section className="panel">
     <div className="split"><h3>{modes[s.mode]}</h3><time>{clock(s.seconds)}</time></div>
-    <p>{live?'GPT-Live · лимит '+p.minutes+' мин. Пауза звука не останавливает оплату.':'Проверка каналов · без API'}</p>
+    {cli&&<small>Голос · {p.codexVoice==='auto'?'авто':p.codexVoice}{s.advisor&&' / разбор · '+s.advisor}</small>}
+    <p>{cli?'ChatGPT · лимит '+p.minutes+' мин. Пауза сохраняет соединение.':live?'GPT-Live · лимит '+p.minutes+' мин. Пауза звука не останавливает оплату.':'Проверка каналов · без API'}</p>
     <div className="buttons">
      {!['pairing','connecting'].includes(s.stage)&&<button data-testid="pause" className="secondary grow" onClick={()=>s.pause()}>{s.stage==='paused'?<Play/>:<Pause/>}{s.stage==='paused'?'Продолжить':'Пауза'}</button>}
      <button data-testid="stop" className="danger grow" onClick={()=>s.finish()}><Square size={13} fill="currentColor"/>Завершить</button>
@@ -100,7 +107,7 @@ export function Call(){
    <div className="callgrid">
     <section className="chat panel">
       <div className="chathead"><span className={'chip '+(s.status?.ready?s.stage:'connecting')}><i className="dot"/>{s.status?.ready?phase[s.stage]:'Загрузка…'}</span><span className="grow"/>
-        <ShieldCheck size={16}/><span>{s.active&&s.mode==='live'?'Аудио идёт в OpenAI':'Без записи аудио на ПК'}</span>
+        <ShieldCheck size={16}/><span>{s.context||(s.stage==='paused'?'Звук приостановлен':s.stage==='listening'&&s.mode!=='check'?'Аудио идёт в OpenAI':'Без записи аудио на ПК')}</span>
       </div>
       {s.warning&&<div className="alert">{s.warning}<button className="tiny" title="Закрыть" onClick={()=>{s.warning='';s.notify(false)}}><X size={15}/></button></div>}
       {s.lines.length?<Lines lines={s.lines} thinking={s.thinking}/>:<Idle/>}

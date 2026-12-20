@@ -25,7 +25,7 @@ function child(){
  if(!fs.existsSync(py)) throw new Error('В комплекте не найден Python 3.12.');
  const env={...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1'};
  for(const k of Object.keys(env))if(k.startsWith('OPENAI_')||['PYTHONPATH','PYTHONHOME','PERSONA_DATA'].includes(k))delete env[k];
- if(isTesting)env.PERSONA_DATA=path.join(root,'runtime','desktop-test-data');
+ if(isTesting)env.PERSONA_DATA=smoke?fs.mkdtempSync(path.join(root,'runtime','desktop-test-')):path.join(root,'runtime','desktop-test-data');
  service=spawn(py,['-u','-X','utf8','server.py',...(isTesting?['--test']:[])],{cwd:root,env,windowsHide:true,stdio:['pipe','pipe','pipe']});
  service.stderr.on('data',d=>{if(isTesting)process.stderr.write(d)});
  service.on('exit',()=>{if(!leaving)fail('Локальный процесс завершён. Откройте Dot Persona заново.')});
@@ -60,10 +60,12 @@ async function toggle(show){
  if(overlay&&!overlay.isDestroyed()){if(!show){overlay.close();return}if(!smoke)overlay.showInactive();return}
  if(!show)return;
  const area=screen.getDisplayMatching(main.getBounds()).workArea;
- const w=Math.min(448,area.width-22),h=Math.min(590,area.height-40);
+ const prefs=lastOverlay?.prefs;
+ const w=Math.min(448,area.width-22),h=Math.min(prefs?.compact?293:590,area.height-40);
  overlay=new BrowserWindow({...options(true),frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:true,
     x:area.x+area.width-w-18,y:area.y+22,width:w,height:h,minHeight:262,minWidth:348,maxWidth:950});
  locked(overlay);
+ overlay.setOpacity(Math.max(.45,Math.min(1,Number(prefs?.overlayOpacity)||.96)));
  overlay.setAlwaysOnTop(true,'floating');
  overlay.on('closed',()=>{overlay=null;send(main,'action','pip-closed')});
  overlay.on('ready-to-show',()=>{if(overlay&&!smoke)overlay.showInactive()});
@@ -92,8 +94,18 @@ function bind(){
  ipcMain.on('pip-cmd',(e,cmd,value)=>{
   if(!overlay||overlay.isDestroyed()||e.sender!==overlay.webContents)return;
   if(cmd==='refresh')send(overlay,'pip-state',lastOverlay);
-  else if(cmd==='alpha')overlay.setOpacity(Math.max(.45,Math.min(1,Number(value)||1)));
-  else if(cmd==='compact')overlay.setSize(overlay.getSize()[0],value?293:Math.min(590,screen.getDisplayMatching(overlay.getBounds()).workArea.height-40));
+  else if(['alpha','scale'].includes(cmd)&&Number.isFinite(value)){
+    if(cmd==='alpha')overlay.setOpacity(Math.max(.45,Math.min(1,value)));
+    send(main,'action','appearance/'+(cmd==='alpha'?'overlayOpacity':'overlayScale')+'/'+value);
+  }
+  else if(['compact','quiet'].includes(cmd)&&typeof value==='boolean'){
+    if(cmd==='compact'){
+      const area=screen.getDisplayMatching(overlay.getBounds()).workArea;
+      const current=overlay.getBounds(),height=value?293:Math.min(590,area.height-40);
+      overlay.setBounds({...current,y:Math.max(area.y,Math.min(current.y,area.y+area.height-height)),height});
+    }
+    send(main,'action','appearance/'+(cmd==='compact'?'compact':'quietOverlay')+'/'+value);
+  }
   else if(cmd==='close')overlay.close();
   else if(cmd==='main'){main.show();main.focus()}
   else if(['mute','stop','pause','cut'].includes(cmd))send(main,'action',cmd);

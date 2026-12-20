@@ -1,27 +1,34 @@
 import React,{useEffect,useState} from 'react'
-import {ArrowUpRight,AudioLines,ChevronDown,ChevronsDownUp,ChevronsUpDown,Minus,Pause,Play,RotateCcw,Square,Volume2,VolumeX,X} from 'lucide-react'
+import {ArrowUpRight,AudioLines,ChevronsDownUp,ChevronsUpDown,MessagesSquare,Pause,Play,Square,Volume2,VolumeX,X} from 'lucide-react'
 import {View,active,clock,phase} from './types'
 import {Channels,Icon,Lines,Range} from './Common'
 export function Overlay(){
- const [v,set]=useState<View>(),[compact,small]=useState(false),[opacity,alpha]=useState(.96),[scale,size]=useState(15),[opts,options]=useState(false)
- useEffect(()=>{const off=window.desktop.onState(set);window.desktop.command('refresh');window.desktop.command('alpha',.96);return off},[])
+ const [v,set]=useState<View>(),[opts,options]=useState(false)
+ useEffect(()=>{const off=window.desktop.onState(set);window.desktop.command('refresh');return off},[])
  const send=window.desktop.command
  if(!v)return <div className="overlay">Dot Persona</div>
+ const {compact,overlayOpacity:opacity,overlayScale:scale,quietOverlay:quiet}=v.prefs
+ const live=v.stage==='listening',mic=v.hasMic?v.talking?'Вы говорите':v.transcribing?'Микрофон · текст':'Микрофон · уровень':'Микрофон выключен'
+ const last=v.lines.at(-1),lines=quiet?(last?.who==='assistant'?[last]:[]):v.lines
+ const note=v.stage==='paused'?(v.mode==='check'?'Пауза':'Звук на паузе · сеанс открыт'):live?(v.mode==='check'?'Проверка каналов':v.mode==='codex'?'Codex Live':'OpenAI API'):v.name
  return <main className={'overlay'+(compact?' small':'')} style={{'--chat':scale+'px'} as React.CSSProperties}>
   <header><Icon size={23}/><b>Dot Persona</b><span className={'pipstat '+v.stage}>{phase[v.stage]}</span><time>{clock(v.seconds)}</time>
    <button title="Открыть главное окно" onClick={()=>send('main')}><ArrowUpRight/></button>
-   <button title="Компактный режим" onClick={()=>{small(!compact);send('compact',!compact)}}>{compact?<ChevronsUpDown/>:<ChevronsDownUp/>}</button>
+   <button title="Компактный режим" aria-pressed={compact} onClick={()=>send('compact',!compact)}>{compact?<ChevronsUpDown/>:<ChevronsDownUp/>}</button>
    <button title="Скрыть окно" onClick={()=>send('close')}><X/></button></header>
    <Channels values={v.meters} compact/>
+   <div className="channelnote"><span className="ellip">{note}</span>
+     {live&&<span className={'ellip '+(v.context?'material':v.talking?'speaking':'')}>{v.context||mic}</span>}
+   </div>
    {v.error&&<div className="alert">{v.error}</div>}
-   {v.mode==='live'&&v.stage==='paused'&&<div className="alert">Звук на паузе. Оплата сеанса продолжается.</div>}
-   {opts&&<div className="opts"><Range name="Прозрачность" min={.45} max={1} value={opacity} step={.01} fmt={Math.round(100*opacity)+'%'} onChange={n=>{alpha(n);send('alpha',n)}}/><Range name="Текст" min={13} max={25} value={scale} step={1} fmt={scale+' px'} onChange={size}/></div>}
-   {v.lines.length?<Lines lines={v.lines} mini thinking={v.thinking}/>:<div className="quiet">{v.stage==='listening'?v.mode==='check'?'Проверка каналов · без API':'Здесь появятся реплики и подсказки':v.name}</div>}
+   {opts&&<div className="opts"><Range name="Видимость" min={.45} max={1} value={opacity} step={.01} fmt={Math.round(100*opacity)+'%'} onChange={n=>send('alpha',n)}/><Range name="Текст" min={13} max={25} value={scale} step={1} fmt={scale+' px'} onChange={n=>send('scale',n)}/></div>}
+   {lines.length?<Lines lines={lines} mini thinking={v.thinking}/>:<div className="quiet">{live?v.mode==='check'?'Включите звук на вкладке':quiet?'Жду новую подсказку':'Здесь появятся реплики и подсказки':phase[v.stage]}</div>}
    <footer><button title="Прозрачность и размер текста" onClick={()=>options(!opts)} className={opts?'tinted':''}>Аа</button>
-    <button title="Выключить или включить голос" onClick={()=>send('mute')}>{v.prefs.mute?<VolumeX/>:<Volume2/>}</button>
-    <button title="Остановить подсказку" onClick={()=>send('cut')}><AudioLines/></button>
+    <button title={quiet?'Показать весь чат':'Только последняя подсказка'} aria-pressed={quiet} className={quiet?'tinted':''} onClick={()=>send('quiet',!quiet)}><MessagesSquare/></button>
+    <button title="Выключить или включить голос" aria-pressed={v.prefs.mute} onClick={()=>send('mute')}>{v.prefs.mute?<VolumeX/>:<Volume2/>}</button>
+    <button title="Приглушить на 3,8 секунды · F9" onClick={()=>send('cut')}><AudioLines/></button>
     <span className="grow"/>
-    {['listening','paused'].includes(v.stage)&&<button title={v.mode==='live'?'Пауза звука · оплата продолжается':'Пауза'} onClick={()=>send('pause')}>{v.stage==='paused'?<Play/>:<Pause/>}</button>}
+    {['listening','paused'].includes(v.stage)&&<button title={live?'Пауза звука · сеанс останется открытым':'Продолжить'} onClick={()=>send('pause')}>{v.stage==='paused'?<Play/>:<Pause/>}</button>}
     {active(v.stage)&&<button className="danger" title="Завершить" onClick={()=>send('stop')}><Square fill="currentColor" size={14}/>Стоп</button>}
    </footer>
  </main>

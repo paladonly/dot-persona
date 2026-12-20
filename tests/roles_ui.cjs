@@ -46,6 +46,12 @@ async function run(){
    await p.locator('dialog').waitFor();
    await shot('17-role-picker');
    await p.keyboard.press('Escape');
+   assert.match(await button('connect').innerText(),/Настроить Codex/);
+   await button('codex').click();await button('connect').click();
+   await button('cli-state').waitFor();
+   assert.match(await button('cli-state').innerText(),/Тест/);
+   await button('cli-check').click();
+   await button('nav-call').click();await button('online').click();
    assert.match(await button('connect').innerText(),/Настроить API/);
    await button('check-audio').click();
    assert(await button('start-capture').isDisabled());

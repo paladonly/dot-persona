@@ -82,6 +82,17 @@ class Memory(unittest.TestCase):
         self.assertEqual(docs[0]['title'],'spravka.md')
         self.assertFalse(Reading(self.p,None,False).find('Распределённая очередь для обновлений'))
         self.assertIsNone(self.r.lookup('Распределённая очередь для обновлений'))
+    def test_research_links_human_only(self):
+        official='https://docs.python.org/3/library/asyncio-task.html'
+        data=dict(sources=[official,'https://untrusted.invalid/'],
+                  docs={'05 · Исследование Codex.md':'[Остановка асинхронных операций]('+official+')\n'
+                        '[Остановка асинхронных операций](https://untrusted.invalid/)',
+                        '06 · Собеседование с Codex.md':'[Общий готовый ответ]('+official+')'})
+        q='Как работает остановка асинхронных операций?'
+        self.assertEqual([x['url'] for x in Reading(self.p,data).find(q)],[official])
+        self.assertFalse(Reading(self.p,data,False).find(q))
+        self.assertFalse(Reading(self.p,data).find('Общий готовый ответ'))
+        self.assertIsNone(self.r.lookup(q))
     def test_unknown_profile_does_not_invent_history(self):
         self.assertIsNone(Recall(clean_persona({'name':'QA'})).lookup('Кто был в вашей команде?'))
     def test_exact_ref(self):
@@ -225,7 +236,9 @@ class Network(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('Маяк',calls[0][0]);self.assertNotIn('КОД78',calls[0][0])
         self.assertIn('Маяк',calls[1][0])
     async def test_prefs(self):
-        await self.post('prefs',values={'billing':True,'key':'forbidden','volume':.2,'web':True})
-        self.assertEqual(await (await self.post('prefs')).json(),{'volume':.2})
+        await self.post('prefs',values={'billing':True,'key':'forbidden','micBilling':True,'agreed':True,'volume':.2,'web':True,
+            'provider':'codex','overlayScale':18,'overlayOpacity':.87,'compact':True,'quietOverlay':True})
+        self.assertEqual(await (await self.post('prefs')).json(),{'volume':.2,'provider':'codex',
+            'overlayScale':18,'overlayOpacity':.87,'compact':True,'quietOverlay':True})
 
 if __name__=='__main__':unittest.main(verbosity=2)

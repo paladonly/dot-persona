@@ -1,14 +1,14 @@
 """Dot Persona desktop backend. Loopback-only, per-launch auth, one-use tab pairing."""
 from paths import ROOT,DATA
-import asyncio, json, os, sys, time, secrets, logging, signal, base64, io, contextlib, argparse, hmac
+import asyncio, json, os, re, sys, time, secrets, logging, signal, base64, io, contextlib, argparse, hmac
 from pathlib import Path
 import aiohttp
 from aiohttp import web
-import microphone
+import microphone, codex_client
 from brain import CARDS
 from vault import Vault,read,write,extract,ident,timestamp
 from prep import prepare
-from memory import Recall,prior_statements,changed
+from memory import Recall,changed
 from reading import Reading
 from roles import sample_profile,scope,research_subject
 import live, reference
@@ -21,6 +21,8 @@ class App:
     def __init__(self,test=False):
         self.token=secrets.token_urlsafe(32)
         self.test=test
+        self.cli_info={'state':'test' if test else 'checking'}
+        self.cli_lock=asyncio.Lock()
         self.key=''
         self.vault=Vault()
         self.platform='';self.docs=0
@@ -37,6 +39,13 @@ class App:
         self.ready.set()
         await self.broadcast('status',**self.status())
 
+    async def refresh_cli(self):
+        if not self.test:
+            async with self.cli_lock:
+                self.cli_info=await codex_client.inspect_login()
+                await self.broadcast('status',**self.status())
+        return self.cli_info
+
     def platform_library(self):
         """Only opening a 1C profile may trigger local platform indexing. Never block WebRTC."""
         async def initialize():
@@ -48,7 +57,7 @@ class App:
 
     def status(self):
         return dict(ready=self.initialized,platform=self.platform,docs=self.docs,
-                 cloud=bool(self.key),topics=len(CARDS),job=self.progress)
+                 cloud=bool(self.key),policy=live.VOICE_POLICY,codex=self.cli_info,topics=len(CARDS),job=self.progress)
 
     async def broadcast(self,kind,**props):
         for ws in list(self.channels):
@@ -71,10 +80,15 @@ class App:
 
     async def session(self,profile,m):
         if not self.initialized:raise ValueError('Приложение запускается')
-        if m.get('mode') not in ('check','live'):raise ValueError('Нет такого режима')
+        if m.get('mode') not in ('check','live','codex'):raise ValueError('Нет такого режима')
         if not m.get('consent'):raise ValueError('Требуется согласие участников')
         if m['mode']=='live' and (not self.key or not m.get('billing')):
             raise ValueError('Для GPT-Live нужны ключ и разрешение сеанса')
+        if m['mode']=='codex':
+            if self.test or not m.get('billing'):
+                raise ValueError('Требуется разрешение на использование подписки ChatGPT.')
+            if m.get('transcribe') and not (self.key and m.get('micBilling')):
+                raise ValueError('Для расшифровки микрофона нужно отдельно подтвердить OpenAI API.')
         if self.active:await self.active.close()
         self.active=Meeting(self,profile,m)
         return {'id':self.active.id,'pair':self.active.pair}
@@ -85,15 +99,24 @@ class Meeting:
         self.pair=secrets.token_urlsafe(28)
         self.browser=None;self.pairtime=millis()
         self.paused=False;self.closed=False;self.attached=False
-        self.live=m['mode']=='live'
+        self.live=m['mode'] in ('live','codex')
+        self.codex=m['mode']=='codex'
+        self.fast_advisor=m.get('fastAdvisor',True) is not False
+        self.voice_model='auto' if m.get('codexVoice')=='auto' else codex_client.LIVE_MODEL
+        self.voice=None
+        self.closing=None
+        self.probe_epoch=0
+        self.probe_job=None
+        self.next_probe=None
+        self.delivered=set()
         self.recall=bool(m.get('recall',True))
-        self.expert=bool(m.get('expert'));self.web=bool(m.get('web'))
+        self.expert=not self.codex and bool(m.get('expert'));self.web=self.expert and bool(m.get('web'))
         self.eager=m.get('eagerness','medium');self.pace=m.get('pace','fast')
         self.memory=None;self.prepared=None;self.recall_warning=''
         if self.recall:
             try:
                 self.prepared=st.vault.prep(p)
-                self.memory=Recall(p,prior_statements(st.vault,p['id']),self.prepared)
+                self.memory=Recall(p,prepared=self.prepared)
             except Exception:
                 self.prepared=None
                 self.recall_warning='Часть памяти недоступна. Продолжаю без этих материалов.'
@@ -102,7 +125,7 @@ class Meeting:
         except Exception:self.library=None
         self.notes_task=None
         self.jobs=set()
-        self.want_mic=self.live and bool(m.get('transcribe'))
+        self.want_mic=self.live and bool(m.get('transcribe')) and (not self.codex or bool(m.get('micBilling')))
         self.has_mic=False
         self.connected=False
         self.mic_task=None
@@ -115,7 +138,10 @@ class Meeting:
         self.rate=[0,0]
 
     def start_job(self,coroutine):
+        started=False
         async def safe():
+            nonlocal started
+            started=True
             try:await coroutine
             except asyncio.CancelledError:raise
             except Exception as err:
@@ -123,13 +149,20 @@ class Meeting:
                 await self.send('warning',text='Этот фрагмент не обработан. Слушаю дальше.')
         task=asyncio.create_task(safe())
         self.jobs.add(task)
-        task.add_done_callback(self.jobs.discard)
+        def finished(t):
+            self.jobs.discard(t)
+            if not started:coroutine.close()
+        task.add_done_callback(finished)
         return task
 
     async def send(self,kind,**data):
         if not self.closed:await self.st.broadcast(kind,id=self.id,**data)
     def cancel(self):
-        for job in list(self.jobs):job.cancel()
+        self.probe_epoch+=1
+        self.next_probe=None
+        self.probe_job=None
+        for job in list(self.jobs):
+            if job is not asyncio.current_task():job.cancel()
         self.jobs.clear()
         self.mic_task=None
         self.mic_queue=None
@@ -137,21 +170,59 @@ class Meeting:
         self.near=False;self.quiet=0
 
     async def close(self):
+        if not self.closing:
+            self.closing=asyncio.create_task(self._close())
+        await asyncio.shield(self.closing)
+
+    async def _close(self):
         self.closed=True
         self.cancel()
-        if self.st.active is self:self.st.active=None
         if self.browser and not self.browser.closed:
             with contextlib.suppress(ConnectionError):
                 await self.browser.send_json({'type':'finish'})
                 await self.browser.close()
+        if self.voice:
+            await self.voice.close()
+        if self.st.active is self:self.st.active=None
+
+    async def cli_emit(self,kind,**props):
+        if self.closed:return
+        if kind=='cliError':
+            await self.send(kind,**props)
+            await self.close()
+        elif kind in ('cliCaption','cliAnalysis') and not self.paused:
+            await self.send(kind,**props)
+
+    async def negotiate(self,sdp):
+        try:
+            if self.codex:
+                self.voice=codex_client.Voice(self.cli_emit,self.fast_advisor)
+                answer=await self.voice.connect(sdp,self.p,self.recall,self.pace,self.eager,self.voice_model)
+            else:
+                answer=await live.connect(self.st.key,sdp,self.p,self.expert,self.recall,self.web,self.eager,self.pace)
+            if self.closed or self.st.active is not self:
+                raise ValueError('Сеанс уже завершён')
+            self.connected=True
+            if self.codex:
+                await self.send('cliReady',requested=self.voice_model,advisor=self.voice.model)
+            return answer
+        except BaseException:
+            await self.close()
+            raise
 
     async def mic_sender(self,queue):
         try:
             if self.st.test:return
-            await microphone.transcribe(self.st.key,queue,self.send)
+            await microphone.transcribe(self.st.key,queue,self.microphone_event)
         except Exception:
             self.want_mic=False
             await self.send('warning',text='OpenAI не удалось расшифровать микрофон. Подсказки по звуку вкладки продолжаются.')
+
+    async def microphone_event(self,kind,**payload):
+        if self.closed or self.paused:return
+        await self.send(kind,**payload)
+        if self.voice and self.recall and kind=='line' and payload.get('who')=='me':
+            self.start_job(self.append_context(live.evidence('me',str(payload.get('text',''))[:380])))
 
     async def audio(self,frame):
         if self.paused or self.closed or len(frame)<5 or len(frame)>16385:return
@@ -205,9 +276,44 @@ class Meeting:
         if cmd=='probe' and self.live:
             text=str(m.get('text',''))[:700]
             self.background_notes(text,m.get('seq'))
-            try:item=self.memory.lookup(text,live=True) if self.memory else None
-            except Exception:item=None
-            if item:await self.send('fact',item=item,seq=m.get('seq'))
+            self.probe_epoch+=1
+            self.next_probe=(self.probe_epoch,text,m.get('seq'))
+            if not self.probe_job or self.probe_job.done():
+                self.probe_job=self.start_job(self.dispatch_probes())
+
+    async def append_context(self,text):
+        if self.closed or self.paused or not self.voice or not self.recall:return False
+        try:
+            return await self.voice.append(text)
+        except codex_client.CodexError:
+            if not self.closed:
+                await self.send('warning',text='Codex не принял фоновую заметку. Голос продолжает работать.')
+            return False
+
+    async def dispatch_probes(self):
+        # One search in flight. New captions replace the pending probe, never the audio frames.
+        while self.next_probe and not self.closed and not self.paused:
+            epoch,text,seq=self.next_probe
+            self.next_probe=None
+            if not self.memory:continue
+            candidate=self.memory.fork()
+            try:
+                item=await asyncio.to_thread(candidate.lookup,text,live=True)
+            except Exception:
+                continue
+            if self.closed or self.paused or epoch!=self.probe_epoch:continue
+            if item:
+                if self.codex:
+                    # A second caption can arrive before appendText acknowledges the first.
+                    # Suppress the same evidence even if lookup ranked the sentences differently.
+                    signature=(item['source'],frozenset(re.split(r'(?<=[.!?])\s+',item['text'])))
+                    if signature not in self.delivered:
+                        if not await self.append_context(live.evidence('bio',item)):continue
+                        self.delivered.add(signature)
+                        await self.send('evidence',seq=seq,source=item['source'])
+                else:
+                    await self.send('fact',item=item,seq=seq)
+            if epoch==self.probe_epoch:self.memory=candidate
 
 
 def auth(st,received):
@@ -250,13 +356,14 @@ async def api(req):
         m=await req.json()
         op=m['op']
         if op=='status':return web.json_response(st.status())
+        if op=='cliStatus':return web.json_response(await st.refresh_cli())
         elif op=='prefs':
             file=st.vault.root/'preferences.dp'
             if 'values' in m:
                 # Whitelist only non-sensitive UI choices. Never persist keys, API consent or billing settings.
                 data=m['values']
-                prefs={k:data[k] for k in ('interrupt','volume','mute','keys','recall','minutes','eagerness','profile','pace')
-                         if k in data and isinstance(data[k],(int,float,bool,str)) and len(str(data[k]))<35}
+                prefs={k:data[k] for k in ('interrupt','volume','mute','keys','recall','minutes','eagerness','profile','pace','provider','fastAdvisor','codexVoice','overlayScale','overlayOpacity','compact','quietOverlay','device')
+                         if k in data and isinstance(data[k],(int,float,bool,str)) and len(str(data[k]))<(240 if k=='device' else 35)}
                 write(file,prefs)
                 return web.json_response(dict(ok=True))
             try:result=read(file)
@@ -296,6 +403,10 @@ async def api(req):
             if not st.initialized:raise ValueError('Подождите загрузки поиска')
             if st.job and not st.job.done():raise ValueError('Подготовка уже идёт')
             if m['mode']=='astra' and (not st.key or not m.get('agreed') or st.test):raise ValueError('Требуется ключ и разрешение расходовать API-кредиты')
+            if m['mode']=='codex' and (not m.get('agreed') or st.test):
+                raise ValueError('Нужно разрешение на подготовку через ChatGPT.')
+            if m.get('mode') not in ('codex','astra','public','offline'):
+                raise ValueError('Нет такого режима подготовки')
             p=st.vault.profile(m['id'])
             st.progress=dict(id=p['id'],stage='Запуск',percent=1)
             st.job=asyncio.create_task(st.run_prep(p,m['depth'],m['mode']))
@@ -315,14 +426,12 @@ async def api(req):
             return web.json_response({'pair':cur.pair})
         elif op=='live':
             cur=st.active
-            if st.test or not cur or not cur.live or cur.id!=m['id'] or not st.key or cur.issued or not cur.attached:
+            if st.test or not cur or not cur.live or cur.id!=m['id'] or (not cur.codex and not st.key) or cur.issued or not cur.attached or cur.closed:
                 raise ValueError('Голосовая сессия недоступна')
             cur.issued=True
             cur.deadline=millis()+cur.limit*60000
-            sdp=await live.connect(st.key,m['sdp'],cur.p,cur.expert,cur.recall,cur.web,cur.eager,cur.pace)
-            if cur.closed or st.active is not cur:raise ValueError('Сеанс уже завершён')
-            cur.connected=True
-            return web.json_response(dict(sdp=sdp))
+            sdp=await cur.negotiate(m['sdp'])
+            return web.json_response(dict(sdp=sdp,mode='codex' if cur.codex else 'live'))
         elif op=='exit':
             st.quit.set()
         else:raise ValueError('Неизвестная команда')
@@ -354,7 +463,7 @@ async def socket_handler(req):
             if not cur or cur.browser or not cur.pair or millis()-cur.pairtime>180000 or not hmac.compare_digest(cur.pair,str(hello.get('token',''))):
                 raise PermissionError()
             joined=cur;cur.pair='';cur.browser=ws
-            await ws.send_json(dict(type='paired',live=cur.live,transcribe=cur.want_mic))
+            await ws.send_json(dict(type='paired',live=cur.live,codex=cur.codex,transcribe=cur.want_mic))
             async for message in ws:
                 if cur.closed or cur.browser is not ws:break
                 if message.type==aiohttp.WSMsgType.TEXT:
@@ -399,7 +508,7 @@ async def create(test=False):
     site=web.TCPSite(runner,'127.0.0.1',0)
     await site.start()
     st.addr='127.0.0.1:'+str(runner.addresses[0][1])
-    tasks=[asyncio.create_task(func) for func in (monitor(st),st.init())]
+    tasks=[asyncio.create_task(func) for func in (monitor(st),st.init(),st.refresh_cli())]
     async def close():
         if st.active:await st.active.close()
         for ws in list(st.channels):await ws.close()

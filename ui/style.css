@@ -299,3 +299,24 @@ dialog::backdrop{background:#1e1b354d;backdrop-filter:blur(3px)}
 @media(max-width:415px){
  .overlay .pipstat{display:none}.overlay header{gap:4px}.overlay .compact{gap:7px;padding:9px}.compact .channel{font-size:10px;gap:3px}
 }
+
+.switcher.providers{grid-template-columns:1fr .74fr 1.22fr}
+.providers button{padding:0 6px}
+.policy{padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:#fafaff;line-height:1.55}
+.policy summary{color:var(--violet);font-weight:600;cursor:pointer}
+.policy p{white-space:pre-line;margin:12px 0}
+.overlay .channelnote{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;padding:2px 14px;color:#aab1c9;font-size:11px;background:#ffffff06}
+.overlay .material{color:#c8baff}
+.overlay .speaking{color:#85e7bf}
+.overlay .alert{max-height:48px;overflow:auto;flex-shrink:0}
+.overlay .opts{flex-shrink:0}
+@media(max-height:350px){
+  .overlay header{height:39px}
+  .overlay .compact{padding-block:6px}
+  .overlay footer{padding-block:5px}
+  .overlay .channelnote{min-height:20px}
+  .overlay .lines{padding:7px;gap:6px}
+  .overlay .assistant{padding:6px 9px}
+  .overlay .opts{padding:5px 12px}
+}
+@media(max-width:370px){.overlay footer{gap:5px}.overlay .danger{padding-inline:7px}}

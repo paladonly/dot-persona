@@ -21,16 +21,33 @@ export class Wire{
  send(data:any){if(this.socket?.readyState===1)this.socket.send(data instanceof ArrayBuffer||data instanceof Uint8Array?data:JSON.stringify(data))}
 }
 // Transcript grouping changes presentation only. The transport is never gated on these fragments.
+export function joinCaption(gap:number,part:string){
+ // V3 frequently sends the period of the previous clause at the start of the next one.
+ return gap<950||gap<2500&&/^\s*[,.;:!?…]/.test(part)
+}
 export function addDelta(lines:Line[],ev:any){
  const who=ev.type==='session.input_transcript.delta'?'guest':'assistant'
  const copy=[...lines]
  let i=copy.length-1
  while(i>=0&&copy[i].who!==who)i--
  const last=copy[i]
- if(last&&last.end!==undefined&&ev.start_ms-last.end<950&&last.text.length<760){
-   copy[i]={...last,text:last.text+ev.delta,end:ev.end_ms}
- }else copy.push({who,text:ev.delta,time:now(),start:ev.start_ms,end:ev.end_ms})
+ if(last&&last.end!==undefined&&joinCaption(ev.start_ms-last.end,ev.delta)&&last.text.length<760){
+   copy[i]={...last,text:(last.text+ev.delta).replace(/ +([,.;:!?…])/g,'$1'),end:ev.end_ms}
+ }else{
+   const text=ev.delta.replace(/^\s*[,.;:!?…]+\s*/,'').trimStart()
+   if(text)copy.push({who,text,time:now(),start:ev.start_ms,end:ev.end_ms})
+ }
  return copy.slice(-800)
+}
+
+// Native Codex and the API emit different event schemas. Keep one transcript per speaker.
+export function nativeDelta(msg:any){
+ const input=msg.type==='input_transcript.added'
+ if(!input&&msg.type!=='output_transcript.added')return
+ if(typeof msg.item?.text!=='string'||!msg.item.text)return
+ const start=Number.isFinite(msg.start_ms)?msg.start_ms:performance.now()
+ return {type:input?'session.input_transcript.delta':'session.output_transcript.delta',
+   start_ms:start,end_ms:Number.isFinite(msg.end_ms)?msg.end_ms:start,delta:msg.item.text}
 }
 
 export class LiveConnection{
@@ -49,13 +66,29 @@ export class LiveConnection{
  private near=false
  private paused=false
  private deadlineTimer=0
- constructor(private id:string,private settings:Preferences,private onEvent:(m:any)=>void,private onFail:(m:string)=>void){
+ private sources:Record<string,'rtc'|'cli'>={}
+ private fallbackTimers=new Set<number>()
+ private readonly native:boolean
+ constructor(private id:string,private settings:Preferences,private onEvent:(m:any)=>void,private onFail:(m:string)=>void,mode:Mode='live'){
+   this.native=mode==='codex'
    const pc=this.pc
    this.events=pc.createDataChannel('oai-events')
    this.events.onmessage=e=>{
      if(this.stopped)return
      try{
        const msg=JSON.parse(e.data)
+       if(this.native){
+          const evt=nativeDelta(msg)
+          if(evt){
+            const role=evt.type.includes('input')?'user':'assistant'
+            if(!this.paused&&this.sources[role]!=='cli'){
+              this.sources[role]='rtc'
+              this.onEvent(evt)
+            }
+            return
+          }
+          if(msg.type==='session.context.appended')this.onEvent({type:'context.received'})
+       }
        if(msg.type==='session.started'){
           this.accepted=true;window.clearTimeout(this.watchdog)
        }
@@ -64,16 +97,16 @@ export class LiveConnection{
           return
        }
        if(msg.type==='error'&&!this.accepted){this.onFail('GPT-Live отклонил сессию. Проверьте доступ к модели.');return}
-       this.onEvent(msg)
+       if(!this.paused||!String(msg.type).includes('transcript'))this.onEvent(msg)
      }catch{}
    }
    this.events.onclose=()=>{if(!this.stopped)this.onFail('Связь с GPT-Live прервана. Автопереподключение выключено.')}
    pc.onconnectionstatechange=()=>{if(!this.stopped&&['failed','closed'].includes(pc.connectionState))this.onFail('Голосовое соединение потеряно.')}
    pc.ontrack=async e=>{
      if(this.stopped)return
-     const stream=new MediaStream([e.track]);this.output.srcObject=stream
+     const stream=new MediaStream([e.track]);this.output.srcObject=stream;this.output.volume=0
      try{
-       if(this.settings.device&&this.output.setSinkId)await this.output.setSinkId(this.settings.device)
+       if(this.settings.device){if(!this.output.setSinkId)throw Error('Missing audio output');await this.output.setSinkId(this.settings.device)}
        if(this.stopped)return
        const src=this.ac.createMediaStreamSource(stream)
        this.analyzer=this.ac.createAnalyser();this.analyzer.fftSize=512;src.connect(this.analyzer)
@@ -81,23 +114,36 @@ export class LiveConnection{
      }catch{this.onFail('Проверьте выбранное устройство для подсказок.')}
    }
  }
+ // The CLI sideband sometimes omits transcripts. Prefer the timed WebRTC stream.
+ caption(role:'user'|'assistant',delta:string){
+    if(!this.native||this.stopped||this.paused||this.sources[role]==='rtc'||!delta)return
+    const at=performance.now()
+    const emit=()=>{
+       if(this.stopped||this.paused||this.sources[role]==='rtc')return
+       this.sources[role]='cli'
+       this.onEvent({type:role==='user'?'session.input_transcript.delta':'session.output_transcript.delta',delta,start_ms:at,end_ms:at})
+    }
+    const timer=window.setTimeout(()=>{this.fallbackTimers.delete(timer);emit()},180)
+    this.fallbackTimers.add(timer)
+ }
+ private resetPending(){for(const t of this.fallbackTimers)clearTimeout(t);this.fallbackTimers.clear()}
  meter(){
     if(!this.analyzer||this.output.paused||!this.output.volume)return 0
     const a=new Float32Array(512);this.analyzer.getFloatTimeDomainData(a)
     return Math.min(1,Math.sqrt(a.reduce((s,n)=>s+n*n,0)/512)*8)
  }
- private volume(){this.output.volume=this.settings.mute||this.near||this.paused||performance.now()<this.silenceUntil?0:this.settings.volume}
+ private volume(){this.output.volume=this.settings.mute||(this.near&&this.settings.interrupt)||this.paused||performance.now()<this.silenceUntil?0:this.settings.volume}
  configure(p:Preferences){this.settings=p;this.volume()}
- interrupt(talking:boolean){this.near=talking&&this.settings.interrupt;this.volume()}
+ interrupt(talking:boolean){this.near=talking;this.volume()}
  pause(b:boolean){
-    this.paused=b;this.near=false;this.prior=[]
+    this.paused=b;this.near=false;this.prior=[];this.resetPending()
     this.node?.port.postMessage(null)
     if(b)this.silenceUntil=0
     this.volume()
  }
  cut(){this.silenceUntil=performance.now()+3800;this.volume();setTimeout(()=>this.volume(),3900)}
  frame(data:ArrayBuffer){
-   if(this.stopped||this.paused)return
+   if(this.stopped||this.paused||this.native&&!this.accepted)return
    if(!this.node){if(this.prior.length<30)this.prior.push(data);return}
    this.node.port.postMessage(data,[data])
  }
@@ -118,24 +164,24 @@ export class LiveConnection{
       await new Promise(r=>setTimeout(r,60))
    }
    if(this.stopped)return
-   this.watchdog=window.setTimeout(()=>this.onFail('GPT-Live не подтвердил запуск. Сессия закрыта.'),32000)
+   this.watchdog=window.setTimeout(()=>this.onFail('GPT-Live не подтвердил запуск. Сессия закрыта.'),this.native?75000:32000)
    this.deadlineTimer=window.setTimeout(()=>this.onFail('Лимит времени достигнут.'),this.settings.minutes*60000)
    const result=await api('live',{id:this.id,sdp:pc.localDescription?.sdp})
    if(!this.stopped)await pc.setRemoteDescription({type:'answer',sdp:result.sdp})
  }
  fact(text:string){
-    if(!this.stopped&&!this.paused&&this.accepted&&this.events.readyState==='open'){
+    if(!this.native&&!this.stopped&&!this.paused&&this.accepted&&this.events.readyState==='open'){
        this.events.send(JSON.stringify({type:'session.thinking.append',event_id:crypto.randomUUID(),delegation_id:null,content:text.slice(0,480)}))
     }
  }
  close(){
    if(this.stopped)return
-   this.stopped=true;this.output.pause();this.output.srcObject=null
+   this.stopped=true;this.resetPending();this.output.pause();this.output.srcObject=null
    clearTimeout(this.watchdog);clearTimeout(this.deadlineTimer)
    this.node?.disconnect()
    this.dest.stream.getTracks().forEach(t=>t.stop())
    this.ac.close().catch(()=>{})
-   if(this.events.readyState==='open'){
+   if(!this.native&&this.events.readyState==='open'){
       this.events.onmessage=ev=>{try{if(JSON.parse(ev.data).type==='session.closed')this.pc.close()}catch{}}
       this.events.send(JSON.stringify({type:'session.close'}))
       setTimeout(()=>this.pc.close(),2500)

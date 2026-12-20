@@ -30,10 +30,10 @@ function Profiles(){
 }
 function Nav(){
  function nav(key:Page){s.page=key;s.notify(false)}
- const ready=s.status?.ready
+ const ready=s.status?.ready,cli=s.prefs.provider==='codex',connected=cli?s.status?.codex?.state==='ready':s.status?.cloud
  return <aside className="nav">
     <div className="brand"><Icon size={34}/>Dot Persona</div>
-    <button data-testid="profiles" className="profile" onClick={()=>{s.picker=true;s.notify(false)}} disabled={s.active} title={s.active?'Во время разговора персона закреплена':'Выбрать или добавить профиль'}>
+    <button data-testid="profiles" className="profile" onClick={()=>{s.picker=true;s.notify(false)}} disabled={!s.launched||s.active} title={s.active?'Во время разговора персона закреплена':'Выбрать или добавить профиль'}>
       <div className="avatar">{initials(s.profile.name)||<ScanFace/>}</div>
       <div className="grow"><b className="ellip">{s.profile.name||'Новая персона'}</b><span className="ellip">{s.dirty?'Есть изменения':s.profile.role||'Настройте профиль'}</span></div>
       <ChevronsUpDown size={15}/>
@@ -45,7 +45,7 @@ function Nav(){
        {key==='prep'&&s.status?.job&&s.status.job.percent>0&&s.status.job.percent<100&&<LoaderCircle className="spin"/>}
     </button>)}</nav>
     <button className="navitem help" onClick={()=>s.guard(()=>window.desktop.help())}><BookOpen/>Как пользоваться</button>
-    <div className="process"><span>{ready?<i className={'dot '+(s.status?.cloud?'':'warn')}/>:<LoaderCircle className="spin"/>}{ready?s.status?.cloud?'Ключ OpenAI добавлен':'API не подключён':'Запуск…'}</span>
+    <div className="process"><span>{ready?<i className={'dot '+(connected?'':'warn')}/>:<LoaderCircle className="spin"/>}{ready?cli?connected?'Codex · ChatGPT':s.status?.codex?.state==='checking'?'Проверяю Codex…':'Настроить Codex':connected?'Ключ OpenAI добавлен':'API не подключён':'Запуск…'}</span>
       <small>{ready?s.pack==='1c'&&s.status?.docs?'Справка 1С · '+s.status.docs.toLocaleString('ru-RU'):'Материалы · '+packNames[s.pack]:'Подготавливаю звук и поиск'}</small>
     </div>
  </aside>

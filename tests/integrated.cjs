@@ -86,6 +86,9 @@ async function run(){
    await app.locator('.profile').filter({hasText:'Пример · 1С'}).waitFor();
    await app.getByTestId('online').click();await app.getByTestId('connect').click();
    await app.locator('dialog').waitFor();
+   const mic=app.locator('dialog .toggle').filter({hasText:'Мои реплики'}).locator('input');
+   assert.equal(await mic.isChecked(),false);
+   await mic.check();
    assert(await app.getByTestId('start-capture').isDisabled());
    await app.locator('dialog .check input').nth(0).check();
    assert(await app.getByTestId('start-capture').isDisabled());

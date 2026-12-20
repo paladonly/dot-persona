@@ -44,8 +44,8 @@ socket.onclose=()=>finish('Приложение отключено или ссы
 socket.onmessage=ev=>{
  const m=JSON.parse(ev.data)
  if(m.type==='paired'){
-   $('badge').textContent=m.live?'GPT-Live':'Проверка звука'
-   $('privacy').textContent=m.live?'Звук вкладки идёт в OpenAI. '+(m.transcribe?'При включении микрофон отдельно передаётся в OpenAI для расшифровки.':'Микрофон остаётся на компьютере и управляет приглушением.')+' Используйте наушники.':'Проверка индикаторов без передачи в OpenAI. Расшифровка и подсказки отключены.'
+   $('badge').textContent=m.codex?'Codex Live':m.live?'GPT-Live':'Проверка звука'
+   $('privacy').textContent=m.live?(m.codex?'Звук вкладки передаётся в OpenAI через Codex по подписке. ':'Звук вкладки идёт в OpenAI API. ')+(m.transcribe?'При включении микрофон отдельно передаётся в OpenAI для расшифровки.':'Микрофон остаётся на компьютере и управляет приглушением.')+' Используйте наушники.':'Проверка индикаторов без передачи в OpenAI. Расшифровка и подсказки отключены.'
    start.disabled=false;enumerate()
  }
  if(m.type==='finish')finish()

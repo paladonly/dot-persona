@@ -1,5 +1,5 @@
 """Untrusted, optional facts. Templates and model-generated interview answers never enter Live."""
-import json,re,time
+import copy,json,re,time
 from brain import clean, BLOCK
 from vault import read
 
@@ -23,6 +23,30 @@ def start_profile(p):
     # Titles only. Keep previous design choices out of unrelated questions.
     return {'role':compact(p['role'],180),'meeting':compact(p['meeting'],500),
             'project_names':list(dict.fromkeys(re.findall(r'(?i)проект\s*[«"]([^»"\n]{2,65})[»"]',p['bio'])))[:10]}
+
+def voice_facts(profile,budget=2100):
+    """Bounded extracts, round-robin across projects. Never include practice or live history."""
+    from collections import defaultdict
+    buckets = defaultdict(list)
+    facts = bio_facts(profile)
+    for row in prepare_index(profile):
+        fact = facts[row['id']]
+        if re.match(r'учебный пример|факты относятся',clean(fact['text'])):
+            continue
+        buckets[(fact['source'],row['project'])].append(fact['text'])
+    selected = {}
+    for i in range(24):
+        for key, values in buckets.items():
+            if i>=len(values):
+                continue
+            fragment = values[i]
+            length = len(fragment)+4+(len(key[1]) if key not in selected else 0)
+            if length>budget:
+                continue
+            budget-=length
+            selected.setdefault(key,[]).append(fragment)
+    return [{'проект':key[1], 'факты':rows} for key,rows in selected.items()]
+
 
 def terms(text):
     return {t[:5] for t in clean(text).split() if len(t)>=4 and not re.fullmatch(
@@ -71,8 +95,7 @@ class Recall:
         self.projects={row['project'] for row in self.index if row['project']}
         self.last_project=''
         self.bio_len=len(self.facts)
-        for t in prior:
-            self.facts+= [{'source':'Прошлая встреча · вы','text':s} for s in snippets(t)][:2]
+        # History and hypothetical statements are never promoted to evidence.
         self.data=[(fact,set(self.index[i]['terms']) if i<self.bio_len else terms(fact['text'])) for i,fact in enumerate(self.facts)]
         self.names={n.lower()[:5] for item in self.facts for n in re.findall(r'«([А-Яа-яёЁA-Za-z0-9]{3,})»',item['text'])}
         self.sent=set()
@@ -80,6 +103,12 @@ class Recall:
         self.last_partial=''
         self.last_topic=''
         self.topic_time=0
+
+    def fork(self):
+        # Shared immutable profile/index, private conversation cursor for each probe.
+        obj=copy.copy(self)
+        obj.sent=self.sent.copy()
+        return obj
 
     def lookup(self,text, *, live=False, now=None):
         now=now if now is not None else time.monotonic()
@@ -149,7 +178,7 @@ class Recall:
         self.last_topic=text
         self.topic_time=now
         if live:
-            if now-self.sent_at<3 or len(self.sent)>=10 or item['text'] in self.sent:return None
+            if item['text'] in self.sent or len(self.sent)>=80:return None
             self.sent_at=now
             self.sent.add(item['text'])
         return dict(text=item['text'][:380],source=item['source'][:80])

@@ -74,7 +74,6 @@ lucide-react/dist/esm/icons/chevron-right.js:
 lucide-react/dist/esm/icons/chevrons-down-up.js:
 lucide-react/dist/esm/icons/chevrons-up-down.js:
 lucide-react/dist/esm/icons/circle-check.js:
-lucide-react/dist/esm/icons/cloud.js:
 lucide-react/dist/esm/icons/download.js:
 lucide-react/dist/esm/icons/file-text.js:
 lucide-react/dist/esm/icons/headphones.js:
@@ -83,6 +82,7 @@ lucide-react/dist/esm/icons/key-round.js:
 lucide-react/dist/esm/icons/layers.js:
 lucide-react/dist/esm/icons/loader-circle.js:
 lucide-react/dist/esm/icons/message-square.js:
+lucide-react/dist/esm/icons/messages-square.js:
 lucide-react/dist/esm/icons/mic.js:
 lucide-react/dist/esm/icons/monitor-up.js:
 lucide-react/dist/esm/icons/monitor.js:
