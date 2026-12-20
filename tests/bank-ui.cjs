@@ -22,15 +22,6 @@ async function run(){
    });
    await p.addInitScript(token=>{
      window.desktop={auth:async()=>token,onAction(){},keys:async()=>[],visit:async url=>window.url=url};
-     const send=window.fetch;
-     window.fetch=async (url,options)=>{
-       const r=await send(url,options);
-       if(url==='/api'&&JSON.parse(options.body).op==='status'){
-          const s=await r.json();s.codex={state:'ready'};
-          return new Response(JSON.stringify(s),{headers:{'Content-Type':'application/json'}});
-       }
-       return r;
-     };
    },token);
    const btn=id=>p.getByTestId(id);
    const pick=async n=>{
@@ -60,7 +51,9 @@ async function run(){
    await btn('bank-panel').locator('input[role=switch]').check();
    await btn('nav-call').click();
    assert(await bank.isChecked());
-   await btn('codex').click();await btn('connect').click();
+   await btn('codex').click();
+   assert.match(await btn('connect').innerText(),/Подключить вкладку/);
+   await btn('connect').click();
    await p.locator('dialog').getByText(/отдельно от резюме/).waitFor();
    assert(await btn('start-capture').isDisabled());
    await p.keyboard.press('Escape');
