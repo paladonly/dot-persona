@@ -19,6 +19,7 @@ HIDDEN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 OFFLINE = 'Codex CLI не найден. Установите Codex и войдите через ChatGPT.'
 SIGNIN = 'Нужен вход через ChatGPT. Выполните codex login и повторите проверку.'
 LIMIT = 'Лимит Codex исчерпан. Дождитесь его обновления. Переход на API отключён.'
+BUSY = 'Codex ограничил этот запрос. Повторите позже или проверьте лимиты. Переход на API отключён.'
 RETRY = 'Не удалось связаться с Codex. Проверьте сеть и обновите CLI.'
 PROTOCOL = 'Голосовой режим недоступен. Проверьте вход через ChatGPT и версию Codex CLI.'
 STOPPED = 'Соединение с Codex закрыто. Захват остановлен.'
@@ -42,12 +43,19 @@ class CodexError(RuntimeError):
 def friendly(error):
     # Never include the raw exception, local paths, command arguments, keys or SDP.
     text = str(error).lower()
-    if any(x in text for x in ('quota', '429', 'usage limit', 'rate limit', 'credits')):
-        return LIMIT
-    if any(x in text for x in ('unauthorized', '401', 'sign in', 'not logged', 'authentication failed')):
+    # Account exhaustion is determined by check_allowance. A 429 may only
+    # throttle one request. A failed quota lookup is not an exhausted plan.
+    if re.search(r'\b401\b',text) or any(x in text for x in (
+            'unauthorized', 'sign in', 'not logged', 'authentication failed')):
         return SIGNIN
-    if any(x in text for x in ('experimentalapi', 'api key auth', 'invalid params', 'invalid request',
-                               '403', 'not allowed', 'unsupported', 'not found', 'unknown variant')):
+    if re.search(r'\b429\b',text) or any(x in text for x in (
+            'too many requests','rate limit exceeded','rate_limit_exceeded','rate limited',
+            'quota exceeded','quota_exceeded','insufficient_quota','usage limit',
+            'usage_limit','out of credits','insufficient credits')):
+        return BUSY
+    if re.search(r'\b403\b',text) or any(x in text for x in (
+            'experimentalapi', 'api key auth', 'invalid params', 'invalid request',
+            'not allowed', 'unsupported', 'not found', 'unknown variant')):
         return PROTOCOL
     return RETRY
 

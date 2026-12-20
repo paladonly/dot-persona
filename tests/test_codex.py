@@ -59,6 +59,14 @@ class Rules(unittest.TestCase):
         for secret in ('429 invalid PRIVATE','401 PRIVATE','403 PRIVATE','network PRIVATE'):
             self.assertNotIn('PRIVATE',cli.friendly(secret))
 
+    def test_lookup_failure_is_not_exhaustion(self):
+        for reason in ('failed to read rate limits', 'cannot check credits',
+                       'quota check timeout 14298','network 42900'):
+            self.assertEqual(cli.friendly(reason),cli.RETRY)
+        for reason in ('HTTP 429', 'rate_limit_exceeded','too many requests','usage limit reached'):
+            self.assertEqual(cli.friendly(reason),cli.BUSY)
+        self.assertEqual(cli.friendly('401 failed to read rate limits'),cli.SIGNIN)
+
     def test_no_profile_switch(self):
         p=profile()
         cfg=live.voice_instructions(p,False)
