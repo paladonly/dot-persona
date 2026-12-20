@@ -98,6 +98,22 @@ class BankContract(unittest.TestCase):
             self.assertEqual(meta['digest'],hashlib.sha256(raw).hexdigest()[:16])
             self.assertEqual(path.read_bytes(),raw)
 
+    def test_long_marker_does_not_match_an_ordinary_prefix(self):
+        data=copy.deepcopy(FIXTURE)
+        data['cards'][0].update(strong='ПроцессорКомпоновкиДанных',veto='')
+        current=rag.Bank(data)
+        old=rag.Bank(data,replay_v0120=True)
+        self.assertIsNotNone(old.search('Приостановили процесс'))
+        self.assertIsNone(current.search('Приостановили процесс'))
+        self.assertTrue(current.search('ПроцессорКомпоновкиДанных'))
+
+    def test_early_evidence_requires_more_than_a_single_marker(self):
+        weak=self.bank.search('Обсудим asyncio')
+        self.assertFalse(weak.early)
+        self.assertTrue(self.bank.search(Q).early)
+        self.assertNotIn('early',weak.display())
+        self.assertNotIn('early',weak.context())
+
     def test_source_pinning(self):
         config={'repo':FIXTURE['repo'],'file':FIXTURE['file'],'commit':'a'*40,'pack':'python',
                 'questions.md':'0'*64}
@@ -190,6 +206,51 @@ class BankIntegration(unittest.IsolatedAsyncioTestCase):
             else:await m.command(dict(op=cmd,id=m.id,pause=True))
             await asyncio.sleep(.2)
             m.voice.append.assert_not_called()
+
+    async def test_continuing_guest_replaces_weak_fragment_without_stopping_audio(self):
+        m=await self.meet()
+        web=AsyncMock()
+        web.closed=False
+        self.st.channels.add(web)
+        frame=b'\1'+b'\0\x20'*400
+        await self.probe(m,'Обсудим asyncio')
+        first=m.bank_job
+        for _ in range(5):
+            await m.audio(frame)
+            await asyncio.sleep(.04)
+        self.assertEqual(web.send_bytes.await_count,5)
+        m.voice.append.assert_not_awaited()
+        await self.probe(m,Q2,seq=2)
+        await m.bank_job
+        self.assertTrue(first.cancelled())
+        m.voice.append.assert_awaited_once()
+        self.assertIn('порциями',m.voice.append.await_args.args[0])
+
+    async def test_weak_fragment_with_persistent_noise_expires(self):
+        m=await self.meet()
+        with patch.object(server,'BANK_QUIET',1.5),patch.object(server,'BANK_WAIT',.06):
+            m.last_guest_sound=time.monotonic()
+            await self.probe(m,'Обсудим asyncio')
+            await m.bank_job
+        m.voice.append.assert_not_awaited()
+        self.assertIsNone(m.bank_sent_turn)
+        event=next(c for c in self.st.broadcast.await_args_list if c.args==('bankUpdate',))
+        self.assertEqual(event.kwargs['state'],'skipped')
+        await self.probe(m,Q,seq=2)
+        await m.bank_job
+        m.voice.append.assert_awaited_once()
+
+    async def test_pause_cancels_wait_for_quiet(self):
+        m=await self.meet()
+        with patch.object(server,'BANK_QUIET',1.5):
+            m.last_guest_sound=time.monotonic()
+            await self.probe(m,'Обсудим asyncio')
+            job=m.bank_job
+            await asyncio.sleep(.18)
+            await m.command(dict(op='pause',id=m.id,pause=True))
+            await asyncio.gather(job,return_exceptions=True)
+            self.assertTrue(job.cancelled())
+        m.voice.append.assert_not_awaited()
 
     async def test_append_failure_local_only(self):
         m=await self.meet()
