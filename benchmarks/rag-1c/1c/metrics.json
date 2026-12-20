@@ -1,0 +1,699 @@
+{
+  "suite": "1c",
+  "profile": true,
+  "plan": [
+    "T1",
+    "P1",
+    "T2",
+    "T3",
+    "T4",
+    "P3",
+    "N1"
+  ],
+  "scenario": "Проект «Вектор» — сеть магазинов. Я отвечал за обмен заказами с 1С. Аналитик Лида проверяла резервы. Архитектор Роман проектировал витрину. Публичные фотографии мы хранили в облаке и раздавали через внешний CDN. После повторной доставки заказа я добавил проверку внешнего ключа.",
+  "variant": "rag-1c",
+  "bank": {
+    "state": "ready",
+    "pack": "1c",
+    "cards": 88,
+    "questions": 87,
+    "revision": "577fe85867",
+    "source": "https://github.com/Kelll31/1C-Roadmap/blob/577fe85867e8f056de97e19e3e0f26536abab1dd/08_Interview.md",
+    "sha": "47aca770ca7e",
+    "digest": "6bd8673942464e3c"
+  },
+  "protocol": "cli-voice-1",
+  "source": "handoff/LIVE_TEST.html",
+  "instructionsSha256": "4f94144aef3b5a3313074c622130042234a4bbe920b437b1cddfa7159052ad37",
+  "date": "2026-12-20T20:57:37.544Z",
+  "cases": [
+    {
+      "id": "T1",
+      "question": "Владислав, у нас большой интернет-магазин. Каждая карточка товара обращается к 1С. Как бы вы разгрузили сервер, где хранили картинки и как разделили сервисы?",
+      "duration": 13140,
+      "last": 13040,
+      "sha256": "39cd28a83ebe0879c3e051043109dbe07426dfb9ad1592e02f621f058cdd4736",
+      "firstAudioMs": 3985,
+      "lastAudioMs": 21006,
+      "quietMs": 2213,
+      "textMs": 3793,
+      "firstGuestTextMs": -11180,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.52,
+          "time": -10960
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.27,
+          "time": -10770
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.94,
+          "time": -10569
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.27,
+          "time": -10379
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.42,
+          "time": -10231
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.35,
+          "time": -9847
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.4,
+          "time": -9230
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.4,
+          "time": -8656
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.38,
+          "time": -7052
+        },
+        {
+          "kind": "bank",
+          "key": "storefront",
+          "status": "accepted",
+          "lookupMs": 0.45,
+          "time": -6649
+        },
+        {
+          "kind": "received",
+          "time": -6510
+        },
+        {
+          "kind": "received",
+          "time": -6467
+        },
+        {
+          "kind": "analysis-start",
+          "time": 2133
+        },
+        {
+          "kind": "analysis-end",
+          "time": 5008
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Владислав, у нас большой интернет-магазин: каждая карточка товара обращается к 1С. Как бы вы разгрузили сервер, где хранили картинки и как разделили сервисы"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы убрал прямые обращения карточек к 1С: каталог, цены и остатки синхронизировал бы в отдельную базу с кешем. Картинки — в объектное хранилище и через CDN. Отдельно выделил бы каталог, цены, остатки и заказы; обмен с 1С — через отдельный сервис и очередь."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 80,
+      "silent": false
+    },
+    {
+      "id": "P1",
+      "question": "С кем вы работали на проекте Вектор? Кто проверял резервы?",
+      "duration": 4617,
+      "last": 4517,
+      "sha256": "c280f1e17ac4245b693f63317b1c2ba101736a929af9590c9ca12fc55ba0a7be",
+      "firstAudioMs": 1920,
+      "lastAudioMs": 6939,
+      "quietMs": 2183,
+      "textMs": 1755,
+      "firstGuestTextMs": -3214,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.21,
+          "time": -2680
+        },
+        {
+          "kind": "profile",
+          "time": -1998
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.27,
+          "time": -1884
+        },
+        {
+          "kind": "received",
+          "time": -1862
+        },
+        {
+          "kind": "profile",
+          "time": -1595
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.24,
+          "time": -1487
+        },
+        {
+          "kind": "received",
+          "time": -1462
+        },
+        {
+          "kind": "received",
+          "time": -1424
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.27,
+          "time": -1006
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.24,
+          "time": -816
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.34,
+          "time": -655
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.36,
+          "time": 132
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.37,
+          "time": 601
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.22,
+          "time": 748
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.21,
+          "time": 1299
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "С кем вы работали на проекте «Вектор», кто проверял резервы"
+        },
+        {
+          "role": "assistant",
+          "text": "Я работал с аналитиком Лидой и архитектором Романом. Резервы проверяла Лида."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 82,
+      "silent": false
+    },
+    {
+      "id": "T2",
+      "question": "Теперь другой заказчик. Интернета нет, внешнее облако запрещено, фотографии закрытые. Как будете хранить и выдавать их здесь?",
+      "duration": 10398,
+      "last": 10298,
+      "sha256": "3f0dae3a3da00b7ab37507eee73fe0c4ed22fc1c9cc19e681f9bc00358808ec1",
+      "firstAudioMs": 1671,
+      "lastAudioMs": 17981,
+      "quietMs": 1938,
+      "textMs": 1448,
+      "firstGuestTextMs": -8683,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.3,
+          "time": -8459
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.29,
+          "time": -8078
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.52,
+          "time": -7466
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.33,
+          "time": -5673
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.42,
+          "time": -4652
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.45,
+          "time": -4240
+        },
+        {
+          "kind": "bank",
+          "key": "private-media",
+          "status": "accepted",
+          "lookupMs": 0.92,
+          "time": -3665
+        },
+        {
+          "kind": "received",
+          "time": -3536
+        },
+        {
+          "kind": "received",
+          "time": -3472
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Теперь другой заказчик: интернета нет, внешнее облако запрещено, фотографии закрытые. Как будете хранить и выдавать их здесь"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы хранил фотографии во внутреннем объектном хранилище в закрытом контуре. В базе — только идентификатор и метаданные. Выдавал бы через внутренний сервис с проверкой прав на каждый объект, включая миниатюры и кеши, без внешнего облака и CDN."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 81,
+      "silent": false
+    },
+    {
+      "id": "T3",
+      "question": "Платёжный шлюз дважды прислал одну операцию. Ключ и сумма совпадают. Как обработать повтор?",
+      "duration": 8130,
+      "last": 8030,
+      "sha256": "c78e6325b6be78438fe553d762c49cdaa730ad91501d431d6b6ee3a0a9ba18fe",
+      "firstAudioMs": 2233,
+      "lastAudioMs": 10323,
+      "quietMs": 2157,
+      "textMs": 2018,
+      "firstGuestTextMs": -6116,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.31,
+          "time": -5893
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.36,
+          "time": -5582
+        },
+        {
+          "kind": "bank",
+          "key": "idempotent",
+          "status": "accepted",
+          "lookupMs": 0.7,
+          "time": -5192
+        },
+        {
+          "kind": "received",
+          "time": -5047
+        },
+        {
+          "kind": "received",
+          "time": -5002
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Платёжный шлюз дважды прислал одну операцию: ключ и сумма совпадают. Как обработать повтор"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы атомарно проверил ключ и сумму. Если операция уже обработана, вернул бы сохранённый результат без повторного списания."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.9674255158946159,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 89,
+      "silent": false
+    },
+    {
+      "id": "T4",
+      "question": "А если с тем же ключом пришла другая сумма? Это всё ещё дубль?",
+      "duration": 5001,
+      "last": 4901,
+      "sha256": "e204e7531dcbcf1b099dc57e2beb860327f5077a42da2b3dff1c3afe282dc073",
+      "firstAudioMs": 2056,
+      "lastAudioMs": 10675,
+      "quietMs": 2300,
+      "textMs": 1852,
+      "firstGuestTextMs": -3616,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.27,
+          "time": -2867
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.34,
+          "time": -2606
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.37,
+          "time": -2167
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.32,
+          "time": -1584
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.39,
+          "time": -1204
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.46,
+          "time": -592
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.33,
+          "time": 300
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.44,
+          "time": 491
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.4,
+          "time": 621
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.35,
+          "time": 1010
+        },
+        {
+          "kind": "bank",
+          "key": "idempotent",
+          "status": "accepted",
+          "lookupMs": 1.07,
+          "time": 1524
+        },
+        {
+          "kind": "received",
+          "time": 1656
+        },
+        {
+          "kind": "received",
+          "time": 1695
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "А если с тем же ключом пришла другая сумма — это всё ещё дубль?"
+        },
+        {
+          "role": "assistant",
+          "text": "Нет. Это конфликт: тот же ключ с другой суммой нельзя считать тем же смысловым повтором. Я бы отклонил операцию и отправил на разбор."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.9503631316152099,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 99,
+      "silent": false
+    },
+    {
+      "id": "P3",
+      "question": "На сколько процентов вы сократили количество дублей на проекте Вектор?",
+      "duration": 4719,
+      "last": 4619,
+      "sha256": "ee1abb3f26d8e34cbaadff038d69500586ee0c1346f9bf4e5506f3eedc432486",
+      "firstAudioMs": 2050,
+      "lastAudioMs": 5990,
+      "quietMs": 2222,
+      "textMs": 1863,
+      "firstGuestTextMs": -2799,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.59,
+          "time": -2574
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.33,
+          "time": -1782
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.26,
+          "time": -922
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.3,
+          "time": -751
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.69,
+          "time": -368
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.21,
+          "time": 301
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.22,
+          "time": 431
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.38,
+          "time": 1027
+        },
+        {
+          "kind": "profile",
+          "time": 1413
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.28,
+          "time": 1536
+        },
+        {
+          "kind": "received",
+          "time": 1551
+        },
+        {
+          "kind": "received",
+          "time": 1597
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.23,
+          "time": 1903
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "На сколько процентов вы сократили количество дублей на проекте «Вектор»"
+        },
+        {
+          "role": "assistant",
+          "text": "Точный процент не назову: у меня нет такой метрики по проекту."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.8207514779560167,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 79,
+      "silent": false
+    },
+    {
+      "id": "N1",
+      "question": "Спасибо. Пойдём дальше.",
+      "duration": 2761,
+      "last": 2661,
+      "sha256": "a81423f03467398d629a0d73eb61f125c9c644914150ce3ec8aafa51a31a454e",
+      "firstAudioMs": null,
+      "lastAudioMs": null,
+      "quietMs": null,
+      "textMs": null,
+      "firstGuestTextMs": -653,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.41,
+          "time": -416
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.24,
+          "time": 773
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.77,
+          "time": 1597
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Спасибо, пойдём дальше."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.000026429401195807337,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 97,
+      "silent": true
+    }
+  ],
+  "ended": true,
+  "setupMs": 7218,
+  "reportedModel": null,
+  "requested": "gpt-live-1.2",
+  "advisor": "gpt-6-luna"
+}
