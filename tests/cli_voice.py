@@ -89,7 +89,7 @@ async def run(args):
         proc = await asyncio.create_subprocess_exec(shutil.which('node'),'tests/cli_voice.cjs',
                  stdin=subprocess.PIPE,env=env,cwd=ROOT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         try:
-            await asyncio.wait_for(proc.communicate(json.dumps(payload).encode()),125+60*len(manifest))
+            await asyncio.wait_for(proc.communicate(json.dumps(payload).encode()),125+80*len(manifest))
         finally:
             if proc.returncode is None:
                 proc.terminate()

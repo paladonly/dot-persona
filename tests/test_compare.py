@@ -54,6 +54,18 @@ class Compare(unittest.TestCase):
         self.assertIn('data-order="1"',result)
         self.assertIn('data-order="0"',result)
 
+    def test_prevent_carryover_without_filtering_backchannels(self):
+        file=self.root/'metrics.json'
+        row=self.a['cases'][0]
+        row.update(lastAudioMs=24166)
+        for interval in ('old',None,1830,True):
+            if interval!='old':row['quietMs']=interval
+            file.write_text(json.dumps(self.a),'utf8')
+            with self.assertRaisesRegex(ValueError,'перенос аудио'):compare.load(file)
+        row['quietMs']=1900
+        file.write_text(json.dumps(self.a),'utf8')
+        self.assertEqual(compare.load(file)[0]['cases'][0]['firstAudioMs'],-200)
+
     def test_incomplete_bad_input(self):
         file=self.root/'metrics.json'
         file.write_text(json.dumps(self.a),'utf8')

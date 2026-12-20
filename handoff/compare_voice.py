@@ -18,6 +18,14 @@ def load(path):
             or not isinstance(data.get('variant'),str) or not data.get('cases')):
         raise ValueError('Нужен законченный прогон tests/cli_voice.py')
     for row in data['cases']:
+        # Older runners advanced at 24 s even if speech continued. They did not
+        # record the quiet interval. Keep genuine overlapping reactions intact.
+        quiet=row.get('quietMs')
+        last=row.get('lastAudioMs')
+        if last is not None and (type(last) is not int or
+                ('quietMs' in row and (type(quiet) is not int or quiet<1860)) or
+                ('quietMs' not in row and last>=24_000-1860)):
+            raise ValueError('Не подтверждён конец ответа, возможен перенос аудио в следующий вопрос')
         if (not re.fullmatch('[A-Z][0-9]',row['id']) or not re.fullmatch('[0-9a-f]{64}',row['sha256'])
                 or row.get('error') or not isinstance(row.get('question'),str)
                 or not isinstance(row.get('items'),list) or not isinstance(row.get('silent'),bool)

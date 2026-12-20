@@ -73,7 +73,7 @@ function observe(token){
              if(Math.sqrt(power/data.length)>.003){
                r.first||=at;r.latest=at;
              }
-             if(r.blocks.length<6500)r.blocks.push({at,pcm});
+             if(r.blocks.length<10000)r.blocks.push({at,pcm});else r.overflow=true;
            }finally{chunk.close()}
          }
        }catch{window.trackFailed=true}
@@ -108,20 +108,23 @@ async function one(clip,guest,app,pip){
    const expected=now()-player.currentTime*1000+c.last;
    return {end:await ended,expected};
  },clip);
- // Wait for the end of playback. A silent N1 is expected. Never retry a missed answer.
+ // Keep early acknowledgements. A hard timeout must stop the run, never start
+ // the next case while the previous answer is still playing.
  await app.waitForFunction(({end,silent})=>{
     const t=performance.timeOrigin+performance.now(),r=window.test;
-    return window.view.error||t-end>24000||(!r.first&&t-end>(silent?5100:12000))
+    return window.view.error||(!r.first&&t-end>(silent?5100:12000))
        ||(r.latest&&t-r.latest>1860&&t-end>3150);
- },{end:when.end,silent:id==='N1'},{timeout:32000});
+ },{end:when.end,silent:id==='N1'},{timeout:55000});
  const res=await app.evaluate(({end,wav})=>{
     const r=window.test,v=window.view;window.test=null;
+    const quietMs=r.latest?Math.floor(performance.timeOrigin+performance.now()-r.latest):null;
+    if(r.overflow||(quietMs!==null&&quietMs<1860))throw Error('Incomplete response audio. Stopping before the next case.');
     const blocks=wav?r.blocks.filter(b=>b.at>=r.first-230&&b.at<=r.latest+280):[];
     let bin='';
     for(const b of blocks)bin+=String.fromCharCode(...new Uint8Array(b.pcm.buffer));
     const ms=t=>t?Math.round(t-end):null;
     const items=v.lines.slice(r.begin).map(l=>({role:l.who,text:l.text.trim()}));
-    return {firstAudioMs:ms(r.first),lastAudioMs:ms(r.latest),textMs:ms(r.caption),firstGuestTextMs:ms(r.heard),
+    return {firstAudioMs:ms(r.first),lastAudioMs:ms(r.latest),quietMs,textMs:ms(r.caption),firstGuestTextMs:ms(r.heard),
        events:r.events.map(e=>({...e,time:ms(e.time)})),items,guestPeak:r.guestPeak,hintPeak:r.hintPeak,
        error:v.error||'',stage:v.stage,trackFailed:!!window.trackFailed,rate:r.rate,audio:btoa(bin)};
  },{end:when.end,wav});
