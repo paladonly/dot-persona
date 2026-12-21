@@ -237,8 +237,10 @@ class Network(unittest.IsolatedAsyncioTestCase):
         self.assertIn('Маяк',calls[1][0])
     async def test_prefs(self):
         await self.post('prefs',values={'billing':True,'key':'forbidden','micBilling':True,'agreed':True,'volume':.2,'web':True,
-            'provider':'codex','overlayScale':18,'overlayOpacity':.87,'compact':True,'quietOverlay':True})
+            'provider':'codex','overlayScale':18,'overlayOpacity':.87,'compact':True,'quietOverlay':True,
+            'pace':'natural','sentencePause':'long','fillers':'off'})
         self.assertEqual(await (await self.post('prefs')).json(),{'volume':.2,'provider':'codex',
-            'overlayScale':18,'overlayOpacity':.87,'compact':True,'quietOverlay':True})
+            'overlayScale':18,'overlayOpacity':.87,'compact':True,'quietOverlay':True,
+            'pace':'natural','sentencePause':'long','fillers':'off'})
 
 if __name__=='__main__':unittest.main(verbosity=2)

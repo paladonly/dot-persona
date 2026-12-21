@@ -4,7 +4,7 @@ import {model as s,Dialog,Toggle,CheckBox,Range,Lines} from './Common'
 import {go} from './Call'
 import {api} from './connection'
 import {BankPanel} from './Bank'
-import {FileData,Profile,Row,date,clock,modes,Mode,Preferences,Pack,packNames,blank} from './types'
+import {FileData,Profile,Row,date,clock,modes,Mode,Preferences,Pack,packNames,blank,defaults} from './types'
 
 function Header({title,sub,children}:{title:string,sub:string,children?:React.ReactNode}){
  return <div className="pagehead"><div><h1>{title}</h1><p className="ellip">{sub}</p></div><div className="buttons">{children}</div></div>
@@ -195,7 +195,7 @@ export function Settings(){
     s.toast(x?'Ключ добавлен до закрытия приложения. Доступ проверится при запуске.':'Ключ удалён из процесса')
  }
  return <div className="page">
-  <Header title="Настройки" sub="Изменения применяются сразу"/>
+  <Header title="Настройки" sub="Звук, манера речи и подключение"/>
   <div className="scroll">
    <div className="twocol">
     <div className="stack">
@@ -207,6 +207,23 @@ export function Settings(){
          {s.devices.filter(d=>d.deviceId!=='default').map((d,i)=><option value={d.deviceId} key={i}>{d.label||'Выход '+(i+1)}</option>)}
       </select></label>
       <small>Когда вы говорите, подсказку по-прежнему слышно. В режиме Windows приложение не использует микрофон.</small>
+    </section>
+    <section className="panel stack" data-testid="speech-settings">
+      <div className="split"><h2>Речь подсказок</h2><button className="link" data-testid="speech-reset" disabled={s.active} onClick={()=>set({pace:defaults.pace,sentencePause:defaults.sentencePause,fillers:defaults.fillers,eagerness:defaults.eagerness})}>Сбросить</button></div>
+      <label className="field">Скорость речи<select data-testid="pace" value={p.pace} disabled={s.active} onChange={e=>set({pace:e.target.value as Preferences['pace']})}>
+        <option value="slow">Спокойно · 0,83×</option><option value="natural">Обычный темп</option><option value="fast">Быстро и разборчиво</option>
+      </select></label>
+      <label className="field">Паузы между предложениями<select data-testid="sentence-pause" value={p.sentencePause} disabled={s.active} onChange={e=>set({sentencePause:e.target.value as Preferences['sentencePause']})}>
+        <option value="short">Короткие</option><option value="medium">Заметные · около полсекунды</option><option value="long">Длиннее · на вдох</option>
+      </select></label>
+      <label className="field">Слова-паразиты<select data-testid="fillers" value={p.fillers} disabled={s.active} onChange={e=>set({fillers:e.target.value as Preferences['fillers']})}>
+        <option value="off">Без вставок</option><option value="light">Изредка</option><option value="casual">Разговорно · «ну», «вот», «то есть»</option>
+      </select></label>
+      <div className="speech-sample"><b>Пример интонации</b>
+        <p>{p.fillers==='casual'?'Ну вот, у нас две заявки. А клиент-то нажал один раз. То есть я бы сначала посмотрел, откуда взялась вторая.':p.fillers==='light'?'У нас две заявки, а клиент нажал один раз. Ну, я бы посмотрел, откуда взялась вторая.':'У нас две заявки. Клиент нажал один раз. Я бы проверил, откуда взялась вторая.'}</p>
+      </div>
+      <label className="field">Начало ответа<select data-testid="eagerness" value={p.eagerness} disabled={s.active} onChange={e=>set({eagerness:e.target.value})}><option value="high">Раньше · возможны перебивания</option><option value="medium">Сбалансированно</option><option value="low">Дожидаться длинных пауз</option></select></label>
+      <small>Настройте речь до разговора. «Начало ответа» меняет время ожидания после вопроса. В длинных ответах голос плавно возвращается к обычному темпу, текст может опережать звук.</small>
     </section>
     <BankPanel/>
     <section className="panel stack">
@@ -252,10 +269,6 @@ export function Settings(){
        <button className="link" onClick={()=>window.desktop.visit('https://developers.openai.com/api/docs/pricing')}>Цены <ArrowUpRight/></button>
       </div>
       <div className="rule"/>
-      <h3>Речь подсказок</h3>
-      <label className="field">Начало ответа<select value={p.eagerness} disabled={s.active} onChange={e=>set({eagerness:e.target.value})}><option value="high">Раньше · возможны перебивания</option><option value="medium">Сбалансированно</option><option value="low">Дожидаться длинных пауз</option></select></label>
-      <label className="field">Темп подсказок<select value={p.pace} disabled={s.active} onChange={e=>set({pace:e.target.value})}><option value="fast">Быстро и разборчиво</option><option value="natural">Естественно</option><option value="slow">Медленно</option></select></label>
-      <small>В Codex Live темп и начало ответа задаются инструкцией. Модель может начать раньше.</small>
       <h3>Только для прямого API</h3>
       <Toggle label="Привлекать Astra" disabled={s.active} blurb="Дополнительный разбор сложных вопросов. Расходует API-кредиты отдельно." on={p.expert} set={b=>set({expert:b,web:b?p.web:false})}/>
       <Toggle label="Разрешить веб-поиск Astra" disabled={!p.expert||s.active} blurb="Поисковые запросы могут содержать детали разговора. Возможна дополнительная оплата." on={p.web&&p.expert} set={b=>set({web:b})}/>

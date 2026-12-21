@@ -169,7 +169,7 @@ class Client:
             self.remove_scratch()
             raise CodexError(STOPPED)
         self.reader = asyncio.create_task(self._read())
-        await self.rpc('initialize',{'clientInfo':{'name':'dot_persona','title':'Dot Persona','version':'0.13.0'},
+        await self.rpc('initialize',{'clientInfo':{'name':'dot_persona','title':'Dot Persona','version':'0.13.1'},
                                      'capabilities':{'experimentalApi':True}})
         await self.write({'method':'initialized'})
         login = await self.rpc('account/read',{'refreshToken':False},timeout=30)

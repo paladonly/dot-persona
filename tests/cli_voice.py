@@ -109,6 +109,9 @@ def parse():
     parser.add_argument('--demo-book',action='store_true',help='Exercise book retrieval with two synthetic pages (1c only)')
     parser.add_argument('--without-profile',action='store_true',help='Hide resume from the model')
     parser.add_argument('--depth',choices=('interview','deep','brief'),default='interview')
+    parser.add_argument('--pace',choices=('slow','natural','fast'),default='slow')
+    parser.add_argument('--sentence-pause',choices=('short','medium','long'),default='medium')
+    parser.add_argument('--fillers',choices=('off','light','casual'),default='casual')
     parser.add_argument('--windows-fixture',action='store_true',help='Use 48 kHz synthetic Windows packets only. Never opens WASAPI.')
     args = parser.parse_args()
     if args.demo_book and args.suite!='1c':parser.error('Use --demo-book with --suite 1c.')
@@ -165,7 +168,7 @@ async def run(args):
             return server.web.Response(body=audio[req.path],content_type='audio/wav')
         return await original(req)
     server.static = conference
-    st,close = await server.create(False)
+    st,close = await server.create(False,allow_book=args.demo_book)
     try:
         await st.ready.wait()
         profile = st.vault.save(dict(name='Демо · '+role,role=role,bio=bio,meeting='Техническое обсуждение',
@@ -176,12 +179,14 @@ async def run(args):
             assert st.book is None
             st.book=demo_index()
             st.book_info=st.book.info
-        prefs = dict(profile=profile['id'],provider='codex',source='windows' if args.windows_fixture else 'tab',book=args.demo_book,answerDepth=args.depth,rag=enabled,recall=not args.without_profile,
+        speech=dict(pace=args.pace,sentencePause=args.sentence_pause,fillers=args.fillers)
+        prefs = dict(**speech,profile=profile['id'],provider='codex',source='windows' if args.windows_fixture else 'tab',book=args.demo_book,answerDepth=args.depth,rag=enabled,recall=not args.without_profile,
                      minutes=min(15,2+len(args.ids)),keys=False)
         write(st.vault.root/'preferences.dp',prefs)
         meta = dict(suite=args.suite,profile=not args.without_profile,windowsFixture=args.windows_fixture,demoBook=args.demo_book,
-                    plan=args.ids,scenario=bio if prefs['recall'] else '',variant=('rag-'+args.suite+'-v0130' if enabled else 'rag-off'),bank=st.bank_info if enabled else None,protocol='cli-voice-1',depth=args.depth,source='synthetic SAPI / LIVE_TEST.html')
-        voice=server.live.voice_instructions({**profile,'answerDepth':args.depth,'technical1c':enabled or args.demo_book},prefs['recall'])
+                    plan=args.ids,scenario=bio if prefs['recall'] else '',variant=('rag-'+args.suite+'-v0131' if enabled else 'rag-off'),bank=st.bank_info if enabled else None,protocol='cli-voice-1',depth=args.depth,source='synthetic SAPI / LIVE_TEST.html')
+        meta['speech']=speech
+        voice=server.live.voice_instructions({**profile,**speech,'answerDepth':args.depth,'technical1c':enabled or args.demo_book},prefs['recall'],args.pace)
         meta['instructionsSha256']=hashlib.sha256(json.dumps(voice,sort_keys=True).encode()).hexdigest()
         assert not st.key
         env = environment()

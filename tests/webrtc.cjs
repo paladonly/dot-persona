@@ -15,6 +15,20 @@ async function run(){
    await ctx.route('**/*',r=>!r.request().url().startsWith(base+'/')?r.abort():r.request().url()===base+'/test.js'?r.fulfill({contentType:'application/javascript',body:js}):r.continue());
    await page.goto(base+'/call');
    await page.addScriptTag({url:base+'/test.js'});
+   await page.evaluate(()=>{
+     const sent=[]
+     const c=Object.assign(Object.create(underTest.LiveConnection.prototype),{
+       earpiece:{port:{postMessage:m=>sent.push(m)}},onEvent:()=>{},lastGuest:performance.now()-2400,lastAnswer:performance.now()-200
+     })
+     const guest=delta=>c.deliver({type:'session.input_transcript.delta',delta})
+     guest('…');guest('Угу.');guest(' Ну а')
+     if(sent.length)throw Error('An acknowledgement interrupted the earpiece')
+     guest(' если');guest(' складов два?')
+     if(sent.join(',')!=='interrupt')throw Error('A follow-up should clear queued speech once')
+     c.deliver({type:'session.output_transcript.delta',delta:'Проверю.'})
+     c.deliver({type:'output_audio_buffer.cleared'})
+     if(sent.join(',')!=='interrupt,sentence,interrupt')throw Error('Missing break or explicit discard')
+   })
    for(const native of [false,true]){
    const info=await page.evaluate(async native=>{
      const peer=new RTCPeerConnection({iceServers:[]});
@@ -70,6 +84,9 @@ async function run(){
        highest=Math.max(highest,...samples);local=Math.max(local,c.meter());
      }
      c.fact('A verified personal fact');if(!native)await until(()=>updates.includes('session.thinking.append'));
+     if(!c.remoteSink?.muted||c.remoteSink.volume!==0||!c.earpiece||!c.spoken||
+        c.output.srcObject!==c.spoken.stream||c.remoteSink.srcObject===c.output.srcObject)
+        throw Error('Only paced output should reach the earpiece')
      const before=c.output.volume
      c.configure({...underTest.defaults,interrupt:true})
      if(c.output.volume!==before||before<=0)throw Error('Legacy duck setting changed volume')

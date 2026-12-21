@@ -26,6 +26,15 @@ module.exports=async function smoke(win,getOverlay,root,app){
  };
  try{
    await wait(test('connect')+' && !'+test('connect')+'.disabled',55000);
+   if(process.argv.includes('--no-book')){
+     if(await run('!!'+test('book-bar')))throw Error('Book unexpectedly present at startup');
+     await click('nav-settings');
+     await wait(test('bank-panel'));
+     if(await run('!!'+test('book-panel')))throw Error('Book unexpectedly available');
+     await wait(test('pace')+'.value==="slow" && '+test('sentence-pause')+'.value==="medium" && '+test('fillers')+'.value==="casual"');
+     await click('nav-call');
+     console.log('OK: no book, voice preferences, question bank available');
+   }
    if(process.argv.includes('--book')){
      await wait('document.querySelector(".profile").innerText.includes("Пример · 1С")');
      await wait(test('book-bar')+' && '+test('book-bar')+'.querySelector("progress")',15000);

@@ -339,6 +339,9 @@ dialog::backdrop{background:#1e1b354d;backdrop-filter:blur(3px)}
 }
 @media(max-width:370px){.overlay footer{gap:5px}.overlay .danger{padding-inline:7px}}
 
+.speech-sample{background:var(--soft);border-radius:12px;padding:13px 15px}
+.speech-sample b{font-size:11.5px;font-weight:650;color:var(--violet)}
+.speech-sample p{font-size:13px;color:#403b64;line-height:1.55;margin-top:5px}
 .bank-test.stack{gap:10px}
 .bank-result{background:#f6f7fc;padding:15px;border-radius:12px}
 .bank-entry{line-height:1.55;user-select:text;overflow-wrap:anywhere}

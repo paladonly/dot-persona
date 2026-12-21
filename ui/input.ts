@@ -1,3 +1,5 @@
+import {SpeechPacer,SpeechSettings} from './speech'
+
 declare class AudioWorkletProcessor { port: MessagePort; }
 declare function registerProcessor(name:string,klass:any):void;
 // 32 ms, 48 kHz mono. Stream type 1 is the meeting and 2 is the local microphone.
@@ -43,4 +45,26 @@ class ToLive extends AudioWorkletProcessor {
 }
 registerProcessor('probe',Probe)
 registerProcessor('outgoing',ToLive)
+
+class Earpiece extends AudioWorkletProcessor{
+ private voice:SpeechPacer
+ private gated=false
+ constructor(opts:{processorOptions:SpeechSettings}){
+   super()
+   this.voice=new SpeechPacer(opts.processorOptions)
+   this.port.onmessage=({data})=>{
+      if(data==='sentence')this.voice.sentence()
+      if(data==='interrupt'&&!this.gated&&this.voice.buffered>.15)this.voice.reset()
+      if(typeof data==='boolean'){
+          this.gated=data
+          this.voice.reset()
+      }
+   }
+ }
+ process(input:Float32Array[][],output:Float32Array[][]){
+    if(!this.gated)this.voice.process(input[0]?.[0],output[0][0])
+    return true
+ }
+}
+registerProcessor('earpiece',Earpiece)
 export {}

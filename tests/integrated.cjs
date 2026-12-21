@@ -40,7 +40,7 @@ async function run(){
       }
       const Writer=AudioWorkletNode
       window.AudioWorkletNode=class extends Writer{
-        constructor(...args){super(...args);window.outgoing=this;const write=this.port.postMessage.bind(this.port);this.port.postMessage=(data,transfer)=>{
+        constructor(...args){super(...args);if(args[1]!=='outgoing')return;window.outgoing=this;const write=this.port.postMessage.bind(this.port);this.port.postMessage=(data,transfer)=>{
           if(data){window.stats.sent++;window.stats.amp=Math.max(window.stats.amp,...new Int16Array(data))}
           return write(data,transfer)
         }}

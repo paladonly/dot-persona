@@ -1,5 +1,5 @@
 import {Wire,LiveConnection,api,addDelta,joinCaption} from './connection'
-import {Retrieval,Profile,Row,Prep,Status,Line,Mode,Meter,Preferences,Stage,View,now,active,blank,defaults,Pack} from './types'
+import {Retrieval,Profile,Row,Prep,Status,Line,Mode,Meter,Preferences,Stage,View,now,active,blank,defaults,speechPrefs,Pack} from './types'
 export type Page='call'|'persona'|'prep'|'history'|'settings'
 export const errorText=(e:unknown)=>e instanceof Error?e.message:'Действие не выполнено.'
 export class Store{
@@ -47,7 +47,7 @@ export class Store{
    this.status=await api('status')
     const saved=await api('prefs')
     const {profile,interrupt:_legacyDuck,source,...settings}=saved
-    this.prefs={...defaults,...settings,source:window.desktop.systemAudio&&source!=='tab'?'windows':'tab'}
+    this.prefs={...defaults,...settings,...speechPrefs(settings),source:window.desktop.systemAudio&&source!=='tab'?'windows':'tab'}
     this.chosen=this.prefs.provider==='live'?'live':'codex'
    await this.refresh()
    const example=window.desktop.systemAudio&&this.status?.bank?.pack==='1c'?'Пример · 1С':'Пример · Python'
@@ -178,7 +178,8 @@ export class Store{
    this.pending=true;this.notify()
    try{
       const data=await api('begin',{mode,source:this.prefs.source,answerDepth:this.prefs.answerDepth,book:mode!=='check'&&this.bookEnabled,rag:mode!=='check'&&this.bankAvailable&&this.prefs.rag,fastAdvisor:this.prefs.fastAdvisor,codexVoice:this.prefs.codexVoice,id:this.profile.id,transcribe:!this.windows&&mode!=='check'&&this.transcribe,micBilling:this.micBilling,recall:this.prefs.recall,
-          expert:mode==='live'&&this.prefs.expert,web:mode==='live'&&this.prefs.web,minutes:this.prefs.minutes,consent:this.agreed,billing:this.billing,eagerness:this.prefs.eagerness,pace:this.prefs.pace})
+          expert:mode==='live'&&this.prefs.expert,web:mode==='live'&&this.prefs.web,minutes:this.prefs.minutes,consent:this.agreed,billing:this.billing,eagerness:this.prefs.eagerness,
+          pace:this.prefs.pace,sentencePause:this.prefs.sentencePause,fillers:this.prefs.fillers})
       this.bankTurn=0;this.bankNote=undefined
       this.warning='';this.context='';clearTimeout(this.contextTimer);this.levels=[0,0,0];this.talking=[false,false]
       this.generation++;this.lines=[];this.id=data.id;this.pair=data.pair;this.mode=mode;this.page='call';this.stored=false

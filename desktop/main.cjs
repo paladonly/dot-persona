@@ -6,6 +6,7 @@ const {createInterface}=require('node:readline');
 const {randomBytes}=require('node:crypto');
 const root=path.join(__dirname,'..');
 const smoke=process.argv.includes('--persona-smoke');
+const noBook=process.argv.includes('--no-book');
 const isTesting=smoke||process.argv.includes('--persona-test');
 const product='Dot Persona';
 app.setName(product);
@@ -24,9 +25,9 @@ function bookArgument(argv){
  const file=pos<0?'':argv[pos+1];
  return typeof file==='string'&&/^[a-z]:[\\/]/i.test(file)&&/\.(pdf|rar|zip)$/i.test(file)?file:'';
 }
-let startupBook=bookArgument(process.argv);
+let startupBook=noBook?'':bookArgument(process.argv);
 function queueBook(file){
- if(!file||leaving)return;
+ if(noBook||!file||leaving)return;
  if(!service?.stdin?.writable||!origin){startupBook=file;return}
  service.stdin.write(JSON.stringify({books:[file]})+'\n');
 }
@@ -37,7 +38,7 @@ function child(){
  const env={...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1'};
  for(const k of Object.keys(env))if(k.startsWith('OPENAI_')||['PYTHONPATH','PYTHONHOME','PERSONA_DATA','DP_BOOK'].includes(k))delete env[k];
  if(isTesting)env.PERSONA_DATA=smoke?fs.mkdtempSync(path.join(root,'runtime','desktop-test-')):path.join(root,'runtime','desktop-test-data');
- service=spawn(py,['-u','-X','utf8','server.py',...(isTesting?['--test']:[])],{cwd:root,env,windowsHide:true,stdio:['pipe','pipe','pipe']});
+ service=spawn(py,['-u','-X','utf8','server.py',...(isTesting?['--test']:[]),...(noBook?['--no-book']:[])],{cwd:root,env,windowsHide:true,stdio:['pipe','pipe','pipe']});
  service.stderr.on('data',d=>{if(isTesting)process.stderr.write(d)});
  service.on('exit',()=>{if(!leaving)fail('Локальный процесс завершён. Откройте Dot Persona заново.')});
  return new Promise((ok,no)=>{
@@ -86,7 +87,7 @@ function command(n){return (e,...args)=>{if(main&&e.sender===main.webContents)re
 function bind(){
  ipcMain.handle('auth',command(()=>token));
  ipcMain.handle('pick-books',command(async()=>{
-   if(isTesting||!service?.stdin?.writable)return false;
+   if(noBook||isTesting||!service?.stdin?.writable)return false;
    const chosen=await dialog.showOpenDialog(main,{title:'Книга 1С · один архив или один–два тома PDF',
      properties:['openFile','multiSelections'],filters:[{name:'Книга 1С',extensions:['pdf','rar','zip']}]});
    if(chosen.canceled)return false;
@@ -176,11 +177,17 @@ async function start(){
 }
 app.on('before-quit',()=>{leaving=true;globalShortcut.unregisterAll();if(service&&service.stdin.writable)service.stdin.end('q')});
 app.on('window-all-closed',()=>app.quit());
-if(!app.requestSingleInstanceLock({book:startupBook})){app.quit()}
+if(!app.requestSingleInstanceLock({book:startupBook,noBook})){app.quit()}
 else{
  app.on('second-instance',(_event,argv,_cwd,extra)=>{
-    queueBook(bookArgument(['--book',extra?.book])||bookArgument(argv));
     if(main&&!main.isDestroyed()){main.restore();main.show();main.focus()}
+    const file=bookArgument(['--book',extra?.book])||bookArgument(argv);
+    if((!noBook&&(extra?.noBook||argv.includes('--no-book')))||(noBook&&file)){
+       if(!isTesting)dialog.showMessageBox({type:'info',title:product,
+         message:'Dot Persona уже запущена. Чтобы сменить режим книги, завершите разговор, закройте приложение и повторите запуск.'});
+       return;
+    }
+    queueBook(file);
  });
  app.whenReady().then(start).catch(e=>fail(String(e.message)));
 }

@@ -57,6 +57,13 @@ export class LiveConnection{
  private ac=new AudioContext({sampleRate:48000})
  private dest=this.ac.createMediaStreamDestination()
  private node?:AudioWorkletNode
+ private earpiece?:AudioWorkletNode
+ private spoken?:MediaStreamAudioDestinationNode
+ private remoteSink?:HTMLAudioElement
+ private gated=false
+ private lastGuest=0
+ private lastAnswer=0
+ private pendingTurn=false
  private output=new Audio()
  private prior: ArrayBuffer[]=[]
  private analyzer?:AnalyserNode
@@ -83,7 +90,7 @@ export class LiveConnection{
             const role=evt.type.includes('input')?'user':'assistant'
             if(!this.paused&&this.sources[role]!=='cli'){
               this.sources[role]='rtc'
-              this.onEvent(evt)
+              this.deliver(evt)
             }
             return
           }
@@ -97,22 +104,70 @@ export class LiveConnection{
           return
        }
        if(msg.type==='error'&&!this.accepted){this.onFail('GPT-Live отклонил сессию. Проверьте доступ к модели.');return}
-       if(!this.paused||!String(msg.type).includes('transcript'))this.onEvent(msg)
+       if(!this.paused||!String(msg.type).includes('transcript'))this.deliver(msg)
      }catch{}
    }
    this.events.onclose=()=>{if(!this.stopped)this.onFail('Связь с GPT-Live прервана. Автопереподключение выключено.')}
    pc.onconnectionstatechange=()=>{if(!this.stopped&&['failed','closed'].includes(pc.connectionState))this.onFail('Голосовое соединение потеряно.')}
    pc.ontrack=async e=>{
      if(this.stopped)return
-     const stream=new MediaStream([e.track]);this.output.srcObject=stream;this.output.volume=0
+     const stream=new MediaStream([e.track]);this.output.volume=0
      try{
        if(this.settings.device){if(!this.output.setSinkId)throw Error('Missing audio output');await this.output.setSinkId(this.settings.device)}
        if(this.stopped)return
        const src=this.ac.createMediaStreamSource(stream)
-       this.analyzer=this.ac.createAnalyser();this.analyzer.fftSize=512;src.connect(this.analyzer)
+       this.analyzer=this.ac.createAnalyser();this.analyzer.fftSize=512
+       if(this.settings.pace==='slow'||this.settings.sentencePause!=='short'){
+          // Chromium needs an attached remote element to clock WebRTC audio.
+          // It stays silent; only the processed downstream stream is audible.
+          const sink=this.remoteSink=new Audio()
+          sink.muted=true;sink.volume=0;sink.srcObject=stream
+          await sink.play()
+          if(this.stopped)return
+          const voice=this.earpiece=new AudioWorkletNode(this.ac,'earpiece',{
+            numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit',outputChannelCount:[1],
+            processorOptions:{pace:this.settings.pace,sentencePause:this.settings.sentencePause}
+          })
+          const out=this.spoken=this.ac.createMediaStreamDestination()
+          out.channelCount=1
+          src.connect(voice)
+          voice.connect(out);voice.connect(this.analyzer)
+          voice.onprocessorerror=()=>{if(!this.stopped)this.onFail('Сбой воспроизведения. Перезапустите разговор.')}
+          this.output.srcObject=out.stream
+          this.gated=false
+       }else{
+          src.connect(this.analyzer)
+          this.output.srcObject=stream
+       }
        this.volume();await this.output.play()
-     }catch{this.onFail('Проверьте выбранное устройство для подсказок.')}
+     }catch{if(!this.stopped)this.onFail('Проверьте выбранное устройство для подсказок.')}
    }
+ }
+ private deliver(msg:any){
+    const type=msg.type
+    const at=performance.now()
+    if(type==='session.output_transcript.delta'){
+       this.lastAnswer=at
+       if(/[.!?…](?!\d)/u.test(msg.delta))this.earpiece?.port.postMessage('sentence')
+    }else if(type==='session.input_transcript.delta'){
+       // Only the remote speaker may supersede a queued answer. The wearer's
+       // microphone is a separate channel and never passes through here.
+       // Late punctuation and short acknowledgements may arrive in separate
+       // packets. Wait for the first meaningful word of a new question.
+       const words=String(msg.delta).toLowerCase().match(/[\p{L}\p{N}]+/gu)
+       if(words){
+           if(this.lastAnswer>this.lastGuest&&at-this.lastGuest>1200)this.pendingTurn=true
+           if(this.pendingTurn&&words.some(w=>!/^(угу|ага|м+|хм+|да|ну|а|так|вот|понятно|хорошо|ок)$/u.test(w))){
+              this.earpiece?.port.postMessage('interrupt')
+              this.pendingTurn=false
+           }
+           this.lastGuest=at
+       }
+    }else if(type==='output_audio_buffer.cleared'||type==='session.output_audio_buffer.cleared'){
+       this.earpiece?.port.postMessage('interrupt')
+       this.pendingTurn=false
+    }
+    this.onEvent(msg)
  }
  // The CLI sideband sometimes omits transcripts. Prefer the timed WebRTC stream.
  caption(role:'user'|'assistant',delta:string){
@@ -121,7 +176,7 @@ export class LiveConnection{
     const emit=()=>{
        if(this.stopped||this.paused||this.sources[role]==='rtc')return
        this.sources[role]='cli'
-       this.onEvent({type:role==='user'?'session.input_transcript.delta':'session.output_transcript.delta',delta,start_ms:at,end_ms:at})
+       this.deliver({type:role==='user'?'session.input_transcript.delta':'session.output_transcript.delta',delta,start_ms:at,end_ms:at})
     }
     const timer=window.setTimeout(()=>{this.fallbackTimers.delete(timer);emit()},180)
     this.fallbackTimers.add(timer)
@@ -133,10 +188,14 @@ export class LiveConnection{
     return Math.min(1,Math.sqrt(a.reduce((s,n)=>s+n*n,0)/512)*8)
  }
  // Microphone activity is a meter only. It must not mute the earpiece.
- private volume(){this.output.volume=this.settings.mute||this.paused||performance.now()<this.silenceUntil?0:this.settings.volume}
+ private volume(){
+    const muted=this.settings.mute||this.paused||performance.now()<this.silenceUntil||!this.settings.volume
+    if(muted!==this.gated){this.gated=muted;this.earpiece?.port.postMessage(muted)}
+    this.output.volume=muted?0:this.settings.volume
+ }
  configure(p:Preferences){this.settings=p;this.volume()}
  pause(b:boolean){
-    this.paused=b;this.prior=[];this.resetPending()
+    this.paused=b;this.prior=[];this.resetPending();this.pendingTurn=false
     this.node?.port.postMessage(null)
     if(b)this.silenceUntil=0
     this.volume()
@@ -179,8 +238,11 @@ export class LiveConnection{
  close(){
    if(this.stopped)return
    this.stopped=true;this.resetPending();this.output.pause();this.output.srcObject=null
+   if(this.remoteSink){this.remoteSink.pause();this.remoteSink.srcObject=null}
    clearTimeout(this.watchdog);clearTimeout(this.deadlineTimer)
    this.node?.disconnect()
+   this.earpiece?.disconnect()
+   this.spoken?.stream.getTracks().forEach(t=>t.stop())
    this.dest.stream.getTracks().forEach(t=>t.stop())
    this.ac.close().catch(()=>{})
    if(!this.native&&this.events.readyState==='open'){

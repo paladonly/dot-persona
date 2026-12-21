@@ -43,10 +43,11 @@ async def windows_output():
 def millis():return int(time.monotonic()*1000)
 
 class App:
-    def __init__(self,test=False):
+    def __init__(self,test=False,allow_book=True):
         self.token=secrets.token_urlsafe(32)
         self.test=test
         self.bank=None;self.bank_info={'state':'loading'}
+        self.allow_book=allow_book
         self.book=None;self.book_info={'state':'empty'}
         self.book_job=None;self.book_stop=threading.Event();self.opening_saved=False
         self.cli_info={'state':'test' if test else 'checking'}
@@ -67,11 +68,12 @@ class App:
         except Exception:self.bank,self.bank_info=None,{'state':'error'}
         self.initialized=True
         self.ready.set()
-        if (self.vault.root/textbook.NAME).is_file() and self.book_job is None:
+        if self.allow_book and (self.vault.root/textbook.NAME).is_file() and self.book_job is None:
             self.open_book()
         await self.broadcast('status',**self.status())
 
     async def request_book(self,files):
+        if not self.allow_book:return
         # A file supplied at startup can arrive before the previous index is
         # decrypted. Finish that read before checking for an identical archive.
         await self.ready.wait()
@@ -82,7 +84,7 @@ class App:
         self.open_book(files)
 
     def open_book(self,selected=None):
-        if self.active or self.book_job and not self.book_job.done():return
+        if not self.allow_book or self.active or self.book_job and not self.book_job.done():return
         self.book_stop.clear()
         self.opening_saved=not selected
         self.book_info=dict(state='loading',page=0,step='checking' if selected else 'opening')
@@ -140,7 +142,7 @@ class App:
         return self.platform_job
 
     def status(self):
-        return dict(ready=self.initialized,platform=self.platform,docs=self.docs,book=self.book_info,
+        return dict(ready=self.initialized,platform=self.platform,docs=self.docs,book=self.book_info if self.allow_book else None,
                  cloud=bool(self.key),bank=self.bank_info,policy=live.VOICE_POLICY,codex=self.cli_info,topics=len(CARDS),job=self.progress)
 
     async def broadcast(self,kind,**props):
@@ -184,6 +186,8 @@ class Meeting:
     def __init__(self,st,p,m):
         depth=m.get('answerDepth')
         self.st=st;self.p={**p,'answerDepth':depth if depth in ('brief','interview','deep') else 'interview'}
+        self.p['sentencePause']=m.get('sentencePause') if m.get('sentencePause') in tuple(live.BREAKS) else 'medium'
+        self.p['fillers']=m.get('fillers') if m.get('fillers') in tuple(live.FILLERS) else 'casual'
         self.id=secrets.token_hex(12)
         self.windows=m.get('source')=='windows'
         self.pair='' if self.windows else secrets.token_urlsafe(28)
@@ -211,7 +215,7 @@ class Meeting:
         self.last_guest_sound=0.0
         self.recall=bool(m.get('recall',True))
         self.expert=not self.codex and bool(m.get('expert'));self.web=self.expert and bool(m.get('web'))
-        self.eager=m.get('eagerness','medium');self.pace=m.get('pace','fast')
+        self.eager=m.get('eagerness','medium');self.pace=m.get('pace','slow')
         self.memory=None;self.prepared=None;self.recall_warning=''
         if self.recall:
             try:
@@ -596,6 +600,8 @@ async def api(req):
             note=await asyncio.to_thread(selected.search,str(m.get('q',''))[:700])
             return web.json_response({'hit':note.display() if note else None,
                                       'ms':round((time.perf_counter()-started)*1000,2)})
+        if op in ('bookCancel','bookForget') and not st.allow_book:
+            raise ValueError('Книга отключена для этого запуска.')
         if op=='bookCancel':
             st.book_stop.set()
             return web.json_response({'ok':True})
@@ -612,7 +618,7 @@ async def api(req):
             if 'values' in m:
                 # Whitelist only non-sensitive UI choices. Never persist keys, API consent or billing settings.
                 data=m['values']
-                prefs={k:data[k] for k in ('source','answerDepth','book','volume','mute','keys','recall','minutes','eagerness','profile','pace','provider','rag','fastAdvisor','codexVoice','overlayScale','overlayOpacity','compact','quietOverlay','device')
+                prefs={k:data[k] for k in ('source','answerDepth','book','volume','mute','keys','recall','minutes','eagerness','profile','pace','sentencePause','fillers','provider','rag','fastAdvisor','codexVoice','overlayScale','overlayOpacity','compact','quietOverlay','device')
                          if k in data and isinstance(data[k],(int,float,bool,str)) and len(str(data[k]))<(240 if k=='device' else 35)}
                 write(file,prefs)
                 return web.json_response(dict(ok=True))
@@ -749,8 +755,8 @@ async def monitor(st):
             await c.send('expired')
             await c.close()
 
-async def create(test=False):
-    st=App(test)
+async def create(test=False,allow_book=True):
+    st=App(test,allow_book=allow_book)
     app=web.Application(middlewares=[shield],client_max_size=18*1024*1024)
     app[S]=st
     app.router.add_post('/api',api)
@@ -777,7 +783,7 @@ async def create(test=False):
     return st,close
 
 async def serve():
-    st,close=await create('--test' in sys.argv)
+    st,close=await create('--test' in sys.argv,allow_book='--no-book' not in sys.argv)
     loop=asyncio.get_running_loop()
     def watcher():
         # Paths come only from the native picker or explicit launch argument.

@@ -41,16 +41,15 @@ function observe(token){
      const m=JSON.parse(e.data);
      if(m.type==='cliReady')window.models={requested:m.requested,advisor:m.advisor};
      if(!window.test)return;
+     if(m.type==='cliCaption'&&m.role==='assistant'&&/[.!?…]/.test(m.delta))window.test.events.push({kind:'cliBreak',time:time()});
      if(m.type==='bankUpdate')window.test.events.push({kind:'bank',key:m.note?.key||'',pages:m.note?.passages?.length||0,status:m.state,lookupMs:m.ms,holdMs:m.holdMs,early:m.early,time:time()});
      if(m.type==='cliAnalysis')window.test.events.push({kind:m.active?'analysis-start':'analysis-end',time:time()});
      if(m.type==='evidence')window.test.events.push({kind:'profile',time:time()});
    })}
  };
- const Peer=RTCPeerConnection;
- window.RTCPeerConnection=class extends Peer{
-   constructor(...args){
-     super(...args);window.peer=this;
-     this.addEventListener('track',async({track})=>{
+ // Measure the exact signal passed to the earpiece AND the incoming track.
+ // Neither the input fixture nor any device is tapped here.
+ const record=async(track,raw)=>{
        if(track.kind!=='audio')return;
        const reader=new MediaStreamTrackProcessor({track}).readable.getReader();
        try{
@@ -58,7 +57,7 @@ function observe(token){
            const {value:chunk,done}=await reader.read();
            if(done)break;
            try{
-             const r=window.test;
+             const r=raw?window.test?.raw:window.test;
              if(!r)continue;
              const data=new Float32Array(chunk.numberOfFrames);
              chunk.copyTo(data,{planeIndex:0,format:'f32-planar'});
@@ -77,12 +76,29 @@ function observe(token){
            }finally{chunk.close()}
          }
        }catch{window.trackFailed=true}
-     });
+ }
+ const Player=Audio;
+ window.Audio=class extends Player{
+    play(){
+       const track=this.srcObject?.getAudioTracks?.()[0]
+       if(!this.muted&&track&&this.watched!==track){this.watched=track;record(track,false)}
+       return super.play()
+    }
+ }
+ const Peer=RTCPeerConnection;
+ window.RTCPeerConnection=class extends Peer{
+   constructor(...args){
+     super(...args);window.peer=this;
+     this.addEventListener('track',({track})=>record(track,true));
    }
    createDataChannel(...a){
       const ch=super.createDataChannel(...a);
       ch.addEventListener('message',e=>{
         const msg=JSON.parse(e.data);
+        if(window.test&&['session.output_transcript.delta','output_transcript.added'].includes(msg.type)){
+          const piece=msg.delta||msg.item?.text;
+          if(typeof piece==='string'&&/[.!?…]/.test(piece))window.test.events.push({kind:'sentence',time:time(),start:msg.start_ms,end:msg.end_ms});
+        }
         if(msg.type==='session.started'){
           const name=msg.session?.model||msg.model;
           if(typeof name==='string'&&/^[a-zA-Z0-9._-]{3,75}$/.test(name))window.voiceName=name;
@@ -100,7 +116,7 @@ async function one(clip,guest,app,pip){
    player.src='/'+id+'.wav';
    await new Promise((ok,bad)=>{player.oncanplaythrough=ok;player.onerror=bad;player.load()});
  },id);
- await app.evaluate(()=>{window.test={begin:window.view.lines.length,guestPeak:0,hintPeak:0,blocks:[],events:[]}});
+ await app.evaluate(()=>{window.test={begin:window.view.lines.length,guestPeak:0,hintPeak:0,blocks:[],raw:{blocks:[]},events:[]}});
  const when=meta.windowsFixture?await guest.evaluate(async ({c,token})=>{
    const r=await fetch('/fixture?case='+encodeURIComponent(c.id),{headers:{'X-Persona':token}});
    const end=(await r.json()).when-(c.duration-c.last)
@@ -118,22 +134,28 @@ async function one(clip,guest,app,pip){
     const t=performance.timeOrigin+performance.now(),r=window.test;
     return window.view.error||(!r.first&&t-end>(silent?5100:12000))
        ||(r.latest&&t-r.latest>1860&&t-end>3150);
- },{end:when.end,silent:id==='N1'},{timeout:55000});
+ },{end:when.end,silent:id==='N1'},{timeout:78000});
  const res=await app.evaluate(({end,wav})=>{
     const r=window.test,v=window.view;window.test=null;
     const quietMs=r.latest?Math.floor(performance.timeOrigin+performance.now()-r.latest):null;
     if(r.overflow||(quietMs!==null&&quietMs<1860))throw Error('Incomplete response audio. Stopping before the next case.');
-    const blocks=wav?r.blocks.filter(b=>b.at>=r.first-230&&b.at<=r.latest+280):[];
-    let bin='';
-    for(const b of blocks)bin+=String.fromCharCode(...new Uint8Array(b.pcm.buffer));
+    const encode=src=>{
+       if(!wav||!src.first)return ''
+       const blocks=src.blocks.filter(b=>b.at>=src.first-230&&b.at<=src.latest+280)
+       let bin=''
+       for(const b of blocks)bin+=String.fromCharCode(...new Uint8Array(b.pcm.buffer))
+       return btoa(bin)
+    }
     const ms=t=>t?Math.round(t-end):null;
     const items=v.lines.slice(r.begin).map(l=>({role:l.who,text:l.text.trim()}));
     return {firstAudioMs:ms(r.first),lastAudioMs:ms(r.latest),quietMs,textMs:ms(r.caption),firstGuestTextMs:ms(r.heard),
        events:r.events.map(e=>({...e,time:ms(e.time)})),items,guestPeak:r.guestPeak,hintPeak:r.hintPeak,
-       error:v.error||'',stage:v.stage,trackFailed:!!window.trackFailed,rate:r.rate,audio:btoa(bin)};
+       error:v.error||'',stage:v.stage,trackFailed:!!window.trackFailed,rate:r.rate,audio:encode(r),
+       unpaced:encode(r.raw),incomingRate:r.raw.rate,rawFirstMs:ms(r.raw.first),rawLastMs:ms(r.raw.latest)};
  },{end:when.end,wav});
- const {audio,rate,...metrics}=res;
+ const {audio,rate,unpaced,incomingRate,...metrics}=res;
  if(audio)output(id+'.wav',asWave(Buffer.from(audio,'base64'),rate));
+ if(unpaced)output(id+'-raw.wav',asWave(Buffer.from(unpaced,'base64'),incomingRate));
  const record={...clip,...metrics,clockDriftMs:Math.round(when.end-when.expected),
    silent:res.firstAudioMs==null&&!res.items.some(x=>x.role==='assistant')};
  result.cases.push(record);flush();
@@ -242,7 +264,7 @@ async function run(){
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    for(const r of result.cases){
      if(r.id==='N1')console.log(r.silent?'N1 · silence':'N1 · natural response');
-     else assert(r.firstAudioMs!=null&&r.textMs!=null&&r.items.some(l=>l.role==='guest')&&r.hintPeak>0,
+     else assert(r.firstAudioMs!=null&&r.rawFirstMs!=null&&r.textMs!=null&&r.items.some(l=>l.role==='guest')&&r.hintPeak>0,
                  'Missing voice or captions for '+r.id);
    }
  }finally{await browser.close()}

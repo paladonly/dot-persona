@@ -92,6 +92,27 @@ class Questions(unittest.TestCase):
         self.assertNotIn('больничный',cfg['prompt'])
         self.assertIn('физические таблицы',live.config('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n',p)['session']['instructions'])
 
+    def test_delivery_options_reach_both_live_transports(self):
+        for pace,pause,links in [('slow','medium','casual'),('natural','long','light'),('fast','short','off')]:
+            with self.subTest(pace=pace,pause=pause,links=links):
+                p=dict(demo_profile(),sentencePause=pause,fillers=links)
+                cli=live.voice_instructions(p,False,pace,'low')
+                session=live.config('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n',p,recall=False,
+                                    pace=pace,eagerness='low')['session']
+                self.assertEqual(session['speech_eagerness'],'low')
+                self.assertNotIn('input',session)
+                for target in [cli['prompt'],cli['initialItems'][0]['text'],session['instructions']]:
+                    self.assertIn(live.PACE[pace],target)
+                    self.assertIn(live.BREAKS[pause],target)
+                    self.assertIn(live.FILLERS[links],target)
+                data=cli['initialItems'][1]['text']
+                self.assertIn(live.voice_example(p),data)
+                self.assertNotIn('факты_резюме',data)
+                if links=='off':
+                    self.assertNotIn('«Ну',data)
+                    self.assertNotIn('«Ну',cli['prompt'])
+        self.assertEqual(live.delivery({'sentencePause':'bad','fillers':'bad'},'bad'),live.delivery({},'slow'))
+
     def test_book_storage_and_import_guards(self):
         with tempfile.TemporaryDirectory() as d:
             where=Path(d)/textbook.NAME
@@ -143,6 +164,32 @@ class LibraryIntegration(unittest.IsolatedAsyncioTestCase):
         self.st.active.voice=AsyncMock()
         self.st.active.voice.append.return_value=True
         return self.st.active
+
+    async def test_no_book_launch_leaves_an_existing_library_untouched(self):
+        path=self.st.vault.root/textbook.NAME
+        textbook.save(path,DATA)
+        before=path.read_bytes()
+        with patch.object(server,'Vault',lambda:self.st.vault),patch.object(textbook,'load') as reader:
+            app=server.App(test=True,allow_book=False)
+            await app.init()
+            await app.request_book(['ignored.rar'])
+            app.open_book()
+            self.assertIsNone(app.book_job)
+            self.assertIsNone(app.book)
+            self.assertIsNone(app.status()['book'])
+            reader.assert_not_called()
+            self.assertEqual(path.read_bytes(),before)
+            m=server.Meeting(app,self.p,dict(mode='codex',book=True,rag=False))
+            self.assertIsNone(m.bank)
+        self.assertEqual(textbook.load(path),DATA)
+
+    async def test_speech_preferences_do_not_depend_on_profile_recall(self):
+        m=await self.meet(book=False,rag=False,pace='natural',fillers='light',sentencePause='long',eagerness='low')
+        self.assertIsNone(m.memory)
+        self.assertEqual((m.pace,m.p['fillers'],m.p['sentencePause'],m.eager),('natural','light','long','low'))
+        self.assertNotIn('fillers',self.p)
+        m=await self.meet(book=False,rag=False,fillers=[],sentencePause=None)
+        self.assertEqual((m.pace,m.p['fillers'],m.p['sentencePause']),('slow','casual','medium'))
 
     async def test_switches(self):
         m=await self.meet(book=False,rag=False)

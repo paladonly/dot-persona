@@ -34,7 +34,7 @@ async def run():
             script='tests/windows-ui.cjs'
             assert st.test
             st.key='synthetic-test-mode-does-not-permit-cloud'
-            write(st.vault.root/'preferences.dp',{'interrupt':True,'provider':'live','keys':True})
+            write(st.vault.root/'preferences.dp',{'interrupt':True,'provider':'live','keys':True,'pace':'fast'})
             st.book=demo_index()
             st.book_info=st.book.info
             block=b''.join(struct.pack('<h',int(7300*math.sin(2*math.pi*i/60))) for i in range(960))
