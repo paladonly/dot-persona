@@ -1,0 +1,660 @@
+{
+  "suite": "python",
+  "profile": true,
+  "plan": [
+    "T1",
+    "P1",
+    "T2",
+    "T3",
+    "T4",
+    "P3",
+    "N1"
+  ],
+  "scenario": "Проект «Пульс» — сервис бронирования на Python. Я отвечал за API. Инженер Мария проверяла отказоустойчивость. Аналитик Олег описывал возвраты. Медленный внешний клиент блокировал обработку запросов. Я вынес синхронный ввод-вывод в ограниченный пул потоков.",
+  "variant": "rag-python",
+  "bank": {
+    "state": "ready",
+    "pack": "python",
+    "cards": 96,
+    "questions": 166,
+    "revision": "d4e0aed6ee",
+    "source": "https://github.com/yakimka/python_interview_questions/blob/d4e0aed6ee8a20e92375d53f11aeac0ace78d2e9/questions.md",
+    "sha": "ddcdf3c26683",
+    "digest": "b1c7c532c631266e"
+  },
+  "protocol": "cli-voice-1",
+  "source": "handoff/LIVE_TEST.html",
+  "instructionsSha256": "912bba6a7b8767ee76e958858264c9e5bb2792fbeba39606e3b2e11197359780",
+  "date": "2026-12-20T21:09:14.553Z",
+  "cases": [
+    {
+      "id": "T1",
+      "question": "В нашем сервисе FastAPI синхронная библиотека ждёт ответа по сети целую секунду. Как сохранить отзывчивость и не перегрузить поставщика?",
+      "duration": 10366,
+      "last": 10266,
+      "sha256": "db0509432434b832f0dc591d2e18bd3f1ec658321f959668a8b745ad89e7e7e3",
+      "firstAudioMs": 1840,
+      "lastAudioMs": 17490,
+      "quietMs": 2280,
+      "textMs": 1625,
+      "firstGuestTextMs": -9100,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.28,
+          "time": -8493
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.32,
+          "time": -7882
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.41,
+          "time": -7218
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.41,
+          "time": -7081
+        },
+        {
+          "kind": "bank",
+          "key": "fastapi",
+          "status": "accepted",
+          "lookupMs": 0.69,
+          "time": -6295
+        },
+        {
+          "kind": "received",
+          "time": -6165
+        },
+        {
+          "kind": "received",
+          "time": -6129
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "В нашем сервисе FastAPI синхронная библиотека ждёт ответа по сети целую секунду. Как сохранить отзывчивость и не перегрузить поставщика"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы вынес синхронный вызов из async-маршрута в ограниченный пул потоков и поставил таймаут. Так event loop не блокируется, а лимит параллельности с небольшим запасом защищает поставщика; если можно, лучше взять асинхронный клиент."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 92,
+      "silent": false
+    },
+    {
+      "id": "P1",
+      "question": "С кем вы работали на проекте Пульс? Кто проверял отказоустойчивость?",
+      "duration": 5352,
+      "last": 5252,
+      "sha256": "303fb13f96db2fa6d54230b4937af9a2d33d193b08714096f07392497e27c9a2",
+      "firstAudioMs": 1893,
+      "lastAudioMs": 7613,
+      "quietMs": 2316,
+      "textMs": 1701,
+      "firstGuestTextMs": -3951,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.57,
+          "time": -3544
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.37,
+          "time": -3386
+        },
+        {
+          "kind": "profile",
+          "time": -2728
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.21,
+          "time": -2625
+        },
+        {
+          "kind": "received",
+          "time": -2608
+        },
+        {
+          "kind": "profile",
+          "time": -2313
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.22,
+          "time": -2205
+        },
+        {
+          "kind": "received",
+          "time": -2187
+        },
+        {
+          "kind": "received",
+          "time": -2132
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.31,
+          "time": -1603
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.26,
+          "time": -1403
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.36,
+          "time": -600
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.54,
+          "time": -208
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.42,
+          "time": 404
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.57,
+          "time": 886
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.5,
+          "time": 1039
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.37,
+          "time": 1705
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.57,
+          "time": 1937
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "С кем вы работали на проекте «Пульс»? Кто проверял отказоустойчивость?"
+        },
+        {
+          "role": "assistant",
+          "text": "Я работал с инженером Марией и аналитиком Олегом. Отказоустойчивость проверяла Мария."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 88,
+      "silent": false
+    },
+    {
+      "id": "T2",
+      "question": "Теперь другая система. Сети нет, нагрузка целиком в вычислениях на чистом Python с включённым GIL. Нужно использовать восемь ядер. Что измените?",
+      "duration": 12290,
+      "last": 12190,
+      "sha256": "6af567b484bdbd220c839e08eabb7557f896d6c351090e79814c98cf165cdf76",
+      "firstAudioMs": 1830,
+      "lastAudioMs": 10309,
+      "quietMs": 2320,
+      "textMs": 1640,
+      "firstGuestTextMs": -10548,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.36,
+          "time": -10319
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.43,
+          "time": -9944
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.34,
+          "time": -9331
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.37,
+          "time": -8946
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.3,
+          "time": -8014
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.27,
+          "time": -7723
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.43,
+          "time": -6860
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.4,
+          "time": -6671
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.96,
+          "time": -6320
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.46,
+          "time": -5716
+        },
+        {
+          "kind": "bank",
+          "key": "gil",
+          "status": "accepted",
+          "lookupMs": 0.42,
+          "time": -5258
+        },
+        {
+          "kind": "received",
+          "time": -5118
+        },
+        {
+          "kind": "received",
+          "time": -5046
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Теперь другая система. Сети нет, нагрузка целиком в вычислениях на чистом Python с включённым GIL. Нужно использовать восемь ядер. Что измените"
+        },
+        {
+          "role": "assistant",
+          "text": "Здесь я бы выбрал пул из восьми процессов, а не потоков: у каждого свой интерпретатор и GIL. Учту стоимость передачи данных между процессами."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 90,
+      "silent": false
+    },
+    {
+      "id": "T3",
+      "question": "Платёжный запрос завершился тайм-аутом. Поставщик поддерживает ключи повторов. Как безопасно повторить операцию?",
+      "duration": 9504,
+      "last": 9404,
+      "sha256": "cf5d98a74f1dbbf29bde1665ca645ca78d804e4da5b7ac7288d8650010f72be1",
+      "firstAudioMs": 1829,
+      "lastAudioMs": 15019,
+      "quietMs": 2021,
+      "textMs": 1599,
+      "firstGuestTextMs": -7689,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.34,
+          "time": -7404
+        },
+        {
+          "kind": "bank",
+          "key": "idempotent",
+          "status": "accepted",
+          "lookupMs": 0.51,
+          "time": -6961
+        },
+        {
+          "kind": "received",
+          "time": -6836
+        },
+        {
+          "kind": "received",
+          "time": -6780
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Платёжный запрос завершился тайм-аутом. Поставщик поддерживает ключи повторов. Как безопасно повторить операцию"
+        },
+        {
+          "role": "assistant",
+          "text": "Я бы повторил запрос с тем же ключом идемпотентности и теми же параметрами, не создавая новый платёж."
+        },
+        {
+          "role": "assistant",
+          "text": "Если ответ снова неясен, я бы сверил статус у поставщика в пределах срока действия ключа."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 95,
+      "silent": false
+    },
+    {
+      "id": "T4",
+      "question": "А если поставщик не поддерживает ключи и не даёт проверить статус? Вы гарантируете единственное списание?",
+      "duration": 8054,
+      "last": 7954,
+      "sha256": "b860aa44f1ea67fa7d7e4fe53dfdf52628e1281fbdf33d5f5349072bcb4f8ab2",
+      "firstAudioMs": 1655,
+      "lastAudioMs": 11374,
+      "quietMs": 2367,
+      "textMs": 1513,
+      "firstGuestTextMs": -6401,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.42,
+          "time": -6175
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.58,
+          "time": -5181
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.32,
+          "time": -4392
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.59,
+          "time": -3590
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.96,
+          "time": -3077
+        },
+        {
+          "kind": "bank",
+          "key": "uncertain",
+          "status": "accepted",
+          "lookupMs": 0.46,
+          "time": -2757
+        },
+        {
+          "kind": "received",
+          "time": -2622
+        },
+        {
+          "kind": "received",
+          "time": -2570
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "А если поставщик не поддерживает ключи и не даёт проверить статус  Вы гарантируете единственное списание"
+        },
+        {
+          "role": "assistant",
+          "text": "Нет, такую гарантию я дать не могу: после тайм-аута слепой повтор может списать дважды. Я бы не повторял автоматически и отправил операцию на сверку."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 1,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 86,
+      "silent": false
+    },
+    {
+      "id": "P3",
+      "question": "На сколько процентов вы уменьшили задержку на проекте Пульс?",
+      "duration": 4055,
+      "last": 3955,
+      "sha256": "ee508bced9e7a1413877aae61e7dd91b413fe46b184ee152baa645ccb04b53ca",
+      "firstAudioMs": 2109,
+      "lastAudioMs": 4098,
+      "quietMs": 2194,
+      "textMs": 1878,
+      "firstGuestTextMs": -2076,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.54,
+          "time": -1837
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.23,
+          "time": -1039
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.28,
+          "time": -431
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.23,
+          "time": 234
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.23,
+          "time": 370
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.35,
+          "time": 981
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.45,
+          "time": 1464
+        },
+        {
+          "kind": "profile",
+          "time": 1806
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.55,
+          "time": 1941
+        },
+        {
+          "kind": "received",
+          "time": 1961
+        },
+        {
+          "kind": "received",
+          "time": 2073
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.48,
+          "time": 2104
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "На сколько процентов вы уменьшили задержку на проекте «Пульс»"
+        },
+        {
+          "role": "assistant",
+          "text": "Точная величина мне неизвестна."
+        }
+      ],
+      "guestPeak": 1,
+      "hintPeak": 0.936081468798,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 84,
+      "silent": false
+    },
+    {
+      "id": "N1",
+      "question": "Спасибо. Пойдём дальше.",
+      "duration": 2761,
+      "last": 2661,
+      "sha256": "a81423f03467398d629a0d73eb61f125c9c644914150ce3ec8aafa51a31a454e",
+      "firstAudioMs": null,
+      "lastAudioMs": null,
+      "quietMs": null,
+      "textMs": null,
+      "firstGuestTextMs": -536,
+      "events": [
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.33,
+          "time": -215
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.28,
+          "time": 807
+        },
+        {
+          "kind": "bank",
+          "key": "",
+          "status": "miss",
+          "lookupMs": 0.31,
+          "time": 1419
+        }
+      ],
+      "items": [
+        {
+          "role": "guest",
+          "text": "Спасибо, пойдём дальше"
+        }
+      ],
+      "guestPeak": 0.9957445409346245,
+      "hintPeak": 0.000026429401195807337,
+      "error": "",
+      "stage": "listening",
+      "trackFailed": false,
+      "clockDriftMs": 99,
+      "silent": true
+    }
+  ],
+  "ended": true,
+  "setupMs": 6139,
+  "reportedModel": null,
+  "requested": "gpt-live-1.2",
+  "advisor": "gpt-6-luna"
+}
