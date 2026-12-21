@@ -206,7 +206,7 @@ export function Settings(){
       <label className="field">Устройство для подсказок<select disabled={s.active} value={p.device} onChange={e=>set({device:e.target.value})}><option value="">Вывод по умолчанию в Windows</option>
          {s.devices.filter(d=>d.deviceId!=='default').map((d,i)=><option value={d.deviceId} key={i}>{d.label||'Выход '+(i+1)}</option>)}
       </select></label>
-      <Toggle label="Приглушать, когда я говорю" blurb="Реагирует на уровень микрофона. Расшифровка настраивается при подключении." on={p.interrupt} set={b=>set({interrupt:b})}/>
+      <small>Когда вы говорите, подсказку по-прежнему слышно. В режиме Windows приложение не использует микрофон.</small>
     </section>
     <BankPanel/>
     <section className="panel stack">
@@ -263,7 +263,7 @@ export function Settings(){
     <section className="panel stack">
      <Toggle label="Горячие клавиши" disabled={s.active} on={p.keys} set={b=>set({keys:b})} blurb="Действуют во время разговора во всех окнах."/>
      {s.active&&s.hotkeys.length>0&&<div className="alert">Заняты клавиши {s.hotkeys.join(', ')}</div>}
-     <div className="specs">{[['Приглушить на 3,8 с','F9'],['Выключить или включить звук','Ctrl + F9']].map(([label,combo])=><div key={combo}><span>{label}</span><kbd>{combo}</kbd></div>)}</div>
+     <div className="specs">{[['Остановить прослушивание','Ctrl + F7'],['Возобновить прослушивание','Ctrl + F8'],['Приглушить на 3,8 с','F9'],['Выключить или включить голос','Ctrl + F9']].map(([label,combo])=><div key={combo}><span>{label}</span><kbd>{combo}</kbd></div>)}</div>
     </section>
     </div>
    </div>

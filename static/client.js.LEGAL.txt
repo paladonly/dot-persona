@@ -66,6 +66,7 @@ lucide-react/dist/esm/createLucideIcon.js:
 lucide-react/dist/esm/icons/arrow-right.js:
 lucide-react/dist/esm/icons/arrow-up-right.js:
 lucide-react/dist/esm/icons/audio-lines.js:
+lucide-react/dist/esm/icons/book-open-check.js:
 lucide-react/dist/esm/icons/book-open.js:
 lucide-react/dist/esm/icons/bookmark.js:
 lucide-react/dist/esm/icons/check.js:
@@ -76,9 +77,11 @@ lucide-react/dist/esm/icons/chevrons-up-down.js:
 lucide-react/dist/esm/icons/circle-check.js:
 lucide-react/dist/esm/icons/download.js:
 lucide-react/dist/esm/icons/file-text.js:
+lucide-react/dist/esm/icons/folder-open.js:
 lucide-react/dist/esm/icons/headphones.js:
 lucide-react/dist/esm/icons/history.js:
 lucide-react/dist/esm/icons/key-round.js:
+lucide-react/dist/esm/icons/laptop.js:
 lucide-react/dist/esm/icons/layers.js:
 lucide-react/dist/esm/icons/loader-circle.js:
 lucide-react/dist/esm/icons/message-square.js:
@@ -86,6 +89,7 @@ lucide-react/dist/esm/icons/messages-square.js:
 lucide-react/dist/esm/icons/mic.js:
 lucide-react/dist/esm/icons/monitor-up.js:
 lucide-react/dist/esm/icons/monitor.js:
+lucide-react/dist/esm/icons/panel-top.js:
 lucide-react/dist/esm/icons/paperclip.js:
 lucide-react/dist/esm/icons/pause.js:
 lucide-react/dist/esm/icons/picture-in-picture-2.js:

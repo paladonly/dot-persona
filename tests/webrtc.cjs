@@ -70,9 +70,14 @@ async function run(){
        highest=Math.max(highest,...samples);local=Math.max(local,c.meter());
      }
      c.fact('A verified personal fact');if(!native)await until(()=>updates.includes('session.thinking.append'));
-     c.interrupt(true);const duck=c.meter();c.configure({...underTest.defaults,interrupt:false});
-     if(!c.output.volume)throw Error('Volume did not recover when duck disabled');
-     c.interrupt(false);c.cut();const cut=c.meter();
+     const before=c.output.volume
+     c.configure({...underTest.defaults,interrupt:true})
+     if(c.output.volume!==before||before<=0)throw Error('Legacy duck setting changed volume')
+     c.configure({...underTest.defaults,mute:true})
+     if(c.output.volume!==0)throw Error('Manual mute failed')
+     c.configure(underTest.defaults)
+     if(c.output.volume!==before)throw Error('Manual unmute failed')
+     c.cut();const cut=c.meter();
      c.close();if(!native)await until(()=>done);await sleep(100);
      if(native){
        const fallback=[];
@@ -82,17 +87,17 @@ async function run(){
        if(fallback.join('')!=='Добрый день')throw Error('Stale or missing subtitle');
      }
      peer.close();await ctx.close();
-     return {highest,local,duck,cut,errors,lines,events,invalid,updates,eventsChannel};
+     return {highest,local,before,cut,errors,lines,events,invalid,updates,eventsChannel};
    },native);
    console.log(JSON.stringify(info));
    assert(info.highest>.01&&info.local>.01,'bidirectional audio');
-   assert.equal(info.duck,0);assert.equal(info.cut,0);
+   assert(info.before>0);assert.equal(info.cut,0);
    assert.equal(info.eventsChannel,'oai-events');assert(!info.invalid);
    assert.deepEqual(info.lines.map(m=>m.text),['Как перенести?','Сначала проверю.','А если нельзя?']);
    assert.deepEqual(info.errors,[]);
    assert.deepEqual(info.updates,native?[]:['session.thinking.append','session.close']);
    }
-   console.log('OK: WebRTC loopback, audio both ways, delta interleaving, duck, context, graceful close');
+   console.log('OK: WebRTC loopback, audio both ways, manual mute, context, graceful close');
  }finally{await browser.close()}
 }
 run().catch(e=>{console.error(e.stack);process.exitCode=1});

@@ -19,12 +19,23 @@ app.disableHardwareAcceleration();
 let main, overlay, service, origin, token, lastOverlay, leaving=false;
 const FILES=path.join(root,'static');
 const icon=path.join(FILES,'icon.ico');
+function bookArgument(argv){
+ const pos=argv.indexOf('--book');
+ const file=pos<0?'':argv[pos+1];
+ return typeof file==='string'&&/^[a-z]:[\\/]/i.test(file)&&/\.(pdf|rar|zip)$/i.test(file)?file:'';
+}
+let startupBook=bookArgument(process.argv);
+function queueBook(file){
+ if(!file||leaving)return;
+ if(!service?.stdin?.writable||!origin){startupBook=file;return}
+ service.stdin.write(JSON.stringify({books:[file]})+'\n');
+}
 function child(){
  const installed=path.join(root,'runtime','python','python.exe');
  const py=installed;
  if(!fs.existsSync(py)) throw new Error('В комплекте не найден Python 3.12.');
  const env={...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1'};
- for(const k of Object.keys(env))if(k.startsWith('OPENAI_')||['PYTHONPATH','PYTHONHOME','PERSONA_DATA'].includes(k))delete env[k];
+ for(const k of Object.keys(env))if(k.startsWith('OPENAI_')||['PYTHONPATH','PYTHONHOME','PERSONA_DATA','DP_BOOK'].includes(k))delete env[k];
  if(isTesting)env.PERSONA_DATA=smoke?fs.mkdtempSync(path.join(root,'runtime','desktop-test-')):path.join(root,'runtime','desktop-test-data');
  service=spawn(py,['-u','-X','utf8','server.py',...(isTesting?['--test']:[])],{cwd:root,env,windowsHide:true,stdio:['pipe','pipe','pipe']});
  service.stderr.on('data',d=>{if(isTesting)process.stderr.write(d)});
@@ -74,6 +85,15 @@ async function toggle(show){
 function command(n){return (e,...args)=>{if(main&&e.sender===main.webContents)return n(...args);throw new Error('Denied')}}
 function bind(){
  ipcMain.handle('auth',command(()=>token));
+ ipcMain.handle('pick-books',command(async()=>{
+   if(isTesting||!service?.stdin?.writable)return false;
+   const chosen=await dialog.showOpenDialog(main,{title:'Книга 1С · один архив или один–два тома PDF',
+     properties:['openFile','multiSelections'],filters:[{name:'Книга 1С',extensions:['pdf','rar','zip']}]});
+   if(chosen.canceled)return false;
+   if(!chosen.filePaths.length||chosen.filePaths.length>2)throw Error('Выберите один архив или два тома PDF.');
+   service.stdin.write(JSON.stringify({books:chosen.filePaths})+'\n');
+   return true;
+ }));
  ipcMain.handle('help',command(async()=>{
    if(isTesting)return;
    const guide=app.isPackaged?path.join(path.dirname(process.execPath),'Как пользоваться.html'):path.join(root,'guide.html');
@@ -118,7 +138,7 @@ function bind(){
    globalShortcut.unregisterAll();
    if(!on||isTesting)return [];
    const missing=[];
-   for(const [key,act] of Object.entries({'F9':'cut','Control+F9':'mute'})){
+   for(const [key,act] of Object.entries({'Control+F7':'listen-off','Control+F8':'listen-on','F9':'cut','Control+F9':'mute'})){
     try{if(!globalShortcut.register(key,()=>send(main,'action',act)))missing.push(key)}catch{missing.push(key)}
    }
    return missing;
@@ -149,14 +169,18 @@ async function start(){
  main.on('closed',()=>app.quit());
  await Promise.all([child(),main.loadFile(path.join(FILES,'loading.html'))]);
  if(leaving)return;
+ if(startupBook){queueBook(startupBook);startupBook=''}
  bind();
  await main.loadURL(origin+'/');
  if(smoke)await require('./smoke.cjs')(main,()=>overlay,root,app);
 }
 app.on('before-quit',()=>{leaving=true;globalShortcut.unregisterAll();if(service&&service.stdin.writable)service.stdin.end('q')});
 app.on('window-all-closed',()=>app.quit());
-if(!app.requestSingleInstanceLock()){app.quit()}
+if(!app.requestSingleInstanceLock({book:startupBook})){app.quit()}
 else{
- app.on('second-instance',()=>{if(main){main.restore();main.show();main.focus()}});
+ app.on('second-instance',(_event,argv,_cwd,extra)=>{
+    queueBook(bookArgument(['--book',extra?.book])||bookArgument(argv));
+    if(main&&!main.isDestroyed()){main.restore();main.show();main.focus()}
+ });
  app.whenReady().then(start).catch(e=>fail(String(e.message)));
 }

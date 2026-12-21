@@ -15,6 +15,10 @@ output/
 *.db
 *.log
 *.zip
+*.rar
+*.dp
+*.partial
+*.local.json
 *.dat
 *.gguf
 *.onnx

@@ -16,11 +16,14 @@ export class Store{
  ai?:LiveConnection;pending=false
  thinking=false; warning=''; connectDialog=false; agreed=false; billing=false
  timer=0;generation=0
- advisor='';mic='';hasMic=false;lastNearAt=0
+ advisor='';mic='';hasMic=false;epoch=0
+ get windows(){return this.prefs.source==='windows'}
  seq=0;lastProbe='';lastInputTime=0;lastSent=0;lastMutedAt=0
  currentCaption='';expanded=false;bankTurn=0;bankNote?:Retrieval
  get bankAvailable(){const b=this.status?.bank;return b?.state==='ready'&&b.pack===this.pack}
- get bankEnabled(){return this.bankAvailable&&this.prefs.rag}
+ get bookEnabled(){return this.pack==='1c'&&this.status?.book?.state==='ready'&&this.prefs.book}
+ get bookPending(){return this.pack==='1c'&&this.status?.book?.state==='loading'&&this.prefs.book}
+ get bankEnabled(){return this.bankAvailable&&this.prefs.rag||this.bookEnabled}
  historyEntry?:Row&{history:Line[]}
  manual:any[]=[];  hotkeys:string[]=[]
  expertNote=''; expertId=''; expertSources:{title:string,url:string}[]=[]; expertPending=false
@@ -29,7 +32,7 @@ export class Store{
    this.rev++;this.watchers.forEach(f=>f())
    if(this.overlay&&pipe)window.desktop.push(this.view())
  }
- view():View{return {hasMic:this.hasMic,transcribing:this.hasMic&&this.transcribe,talking:this.talking[1],context:this.context,stage:this.stage,mode:this.mode,lines:this.lines.slice(-18),thinking:this.thinking,seconds:this.seconds,meters:this.levels,prefs:this.prefs,name:this.profile.name,error:this.warning}}
+ view():View{return {reference:this.stage==='listening'?this.bankNote?.note:undefined,hasMic:this.hasMic,transcribing:this.hasMic&&this.transcribe,talking:this.talking[1],context:this.context,stage:this.stage,mode:this.mode,lines:this.lines.slice(-18),thinking:this.thinking,seconds:this.seconds,meters:this.levels,prefs:this.prefs,name:this.profile.name,error:this.warning}}
  toast(text:string,error=false){
     this.notice=text;this.err=error?text:'';this.notify(false)
     clearTimeout(this.timer);this.timer=window.setTimeout(()=>{this.notice='';this.err='';this.notify(false)},4700)
@@ -43,11 +46,12 @@ export class Store{
    window.desktop.onAction(this.act)
    this.status=await api('status')
     const saved=await api('prefs')
-    const {profile,...settings}=saved
-    this.prefs={...defaults,...settings}
+    const {profile,interrupt:_legacyDuck,source,...settings}=saved
+    this.prefs={...defaults,...settings,source:window.desktop.systemAudio&&source!=='tab'?'windows':'tab'}
     this.chosen=this.prefs.provider==='live'?'live':'codex'
    await this.refresh()
-   const first=this.profiles.length===3&&this.profiles.every(p=>p.name.startsWith('Пример · '))?this.profiles.find(r=>r.name==='Пример · Python'):undefined
+   const example=window.desktop.systemAudio&&this.status?.bank?.pack==='1c'?'Пример · 1С':'Пример · Python'
+   const first=this.profiles.length===3&&this.profiles.every(p=>p.name.startsWith('Пример · '))?this.profiles.find(r=>r.name===example):undefined
    await this.select(this.profiles.find(r=>r.id===profile)?.id||first?.id||this.profiles[0]?.id)
    if(!this.profile.id)this.page='persona'
    this.launched=true;this.notify(false)
@@ -159,6 +163,8 @@ export class Store{
     case 'mute':this.setPrefs({mute:!this.prefs.mute});break
     case 'stop':this.finish();break
     case 'pause':this.pause();break
+    case 'listen-off':this.pause(true);break
+    case 'listen-on':this.pause(false);break
     case 'cut':this.cut();break
    }
    this.notify()
@@ -171,7 +177,7 @@ export class Store{
    if(this.lines.length&&!this.stored&&!confirm('Начать заново? Несохранённый разговор будет очищен.'))return
    this.pending=true;this.notify()
    try{
-      const data=await api('begin',{mode,rag:mode!=='check'&&this.bankEnabled,fastAdvisor:this.prefs.fastAdvisor,codexVoice:this.prefs.codexVoice,id:this.profile.id,transcribe:mode!=='check'&&this.transcribe,micBilling:this.micBilling,recall:this.prefs.recall,
+      const data=await api('begin',{mode,source:this.prefs.source,answerDepth:this.prefs.answerDepth,book:mode!=='check'&&this.bookEnabled,rag:mode!=='check'&&this.bankAvailable&&this.prefs.rag,fastAdvisor:this.prefs.fastAdvisor,codexVoice:this.prefs.codexVoice,id:this.profile.id,transcribe:!this.windows&&mode!=='check'&&this.transcribe,micBilling:this.micBilling,recall:this.prefs.recall,
           expert:mode==='live'&&this.prefs.expert,web:mode==='live'&&this.prefs.web,minutes:this.prefs.minutes,consent:this.agreed,billing:this.billing,eagerness:this.prefs.eagerness,pace:this.prefs.pace})
       this.bankTurn=0;this.bankNote=undefined
       this.warning='';this.context='';clearTimeout(this.contextTimer);this.levels=[0,0,0];this.talking=[false,false]
@@ -180,12 +186,14 @@ export class Store{
       this.advisor='';this.seconds=0;this.hasMic=false;this.mic='';this.thinking=false
       this.connectDialog=false;this.agreed=false;this.billing=false;this.lastProbe='';this.seq=0;this.currentCaption=''
       this.waitAt=performance.now()
-      this.stage='pairing'
+      this.epoch=0;this.stage=this.windows?'connecting':'pairing'
       this.startTime=performance.now()
       this.hotkeys=await window.desktop.keys(this.prefs.keys,mode!=='check')
+      if(this.id!==data.id)return
       this.pending=false
       this.notify()
-      await window.desktop.visit(location.origin+'/capture.html#'+data.pair)
+      if(this.windows)this.send('attachWindows')
+      else await window.desktop.visit(location.origin+'/capture.html#'+data.pair)
    }catch(e){if(this.id)this.finish(errorText(e));throw e}
    finally{this.pending=false;this.notify()}
  }
@@ -196,12 +204,16 @@ export class Store{
    this.talking=[false,false];this.thinking=false;this.levels=[0,0,0]
    window.desktop.keys(false);this.notify()
  }
- pause(){
-    if(!['listening','paused'].includes(this.stage))return
-    const pause=this.stage!=='paused';this.stage=pause?'paused':'listening';this.send('pause',{pause})
-    if(pause){this.talking=[false,false];this.levels=[0,0,0]}
+ pause(pause=this.stage!=='paused'){
+    if((!['listening','paused'].includes(this.stage)&&!(this.windows&&this.stage==='connecting'))||pause===(this.stage==='paused'))return
+    this.stage=pause?'paused':this.windows?'connecting':'listening'
+    if(pause){this.talking=[false,false];this.levels=[0,0,0];this.thinking=false;this.expertPending=false}
     else if(this.mode==='check')this.startTime=performance.now()-1000*this.seconds
-    this.bankTurn++;this.bankNote=undefined;this.currentCaption='';this.lastInputTime=0;this.seq++;this.context='';this.ai?.pause(pause)
+    if(this.windows){
+       if(pause){this.epoch++;this.ai?.close();this.ai=undefined}
+    }else this.ai?.pause(pause)
+    this.send('pause',{pause})
+    this.bankTurn++;this.bankNote=undefined;this.currentCaption='';this.lastInputTime=0;this.seq++;this.context=''
     this.notify()
  }
  cut(){
@@ -234,7 +246,7 @@ export class Store{
       this.notify(false)
    }
    if(ev.type==='session.started'&&this.stage==='connecting'){
-      this.stage='listening';this.startTime=performance.now();this.notify()
+      this.stage='listening';if(!this.epoch)this.startTime=performance.now();this.notify()
    }
    if(ev.type==='error')this.warning='GPT-Live отклонил обновление. Звуковая связь сохранена.'
    if(ev.type==='session.input_transcript.delta'||ev.type==='session.output_transcript.delta'){
@@ -258,18 +270,32 @@ export class Store{
    }
  }
  event=(m:any)=>{
-    if(m instanceof ArrayBuffer){if(this.ai&&m.byteLength>1&&new Uint8Array(m)[0]===1)this.ai.frame(m.slice(1));return}
-    if(m.type==='status'){this.status=m;this.notify(false);return}
+    if(m instanceof ArrayBuffer){if(this.ai&&(!this.windows||this.stage==='listening')&&m.byteLength>1&&new Uint8Array(m)[0]===1)this.ai.frame(m.slice(1));return}
+    if(m.type==='bookBusy'){this.toast('Чтобы выбрать другую книгу, завершите разговор или дождитесь конца импорта.',true);return}
+    if(m.type==='status'){
+       const changed=this.status?.book?.state==='loading'&&m.book?.state!=='loading'
+       this.status=m;this.notify(false)
+       if(changed&&m.book?.error)this.toast(m.book.error,true)
+       else if(changed&&m.book?.state==='ready'&&!m.book.reused)this.toast('Книга 1С готова · в поиске '+m.book.indexed+' стр.')
+       return
+    }
     if(m.type==='job'){
        if(this.status)this.status.job=m.job
        if((m.job.percent===100||m.job.error)&&m.job.id===this.profile.id)this.guard(()=>this.materials())
        this.notify(false);return
     }
     if(!this.id||m.id!==this.id)return
+    if(this.windows&&m.epoch!==undefined&&this.epoch!==m.epoch)return
+    if(m.type==='expired')return this.finish('Лимит времени достигнут. Передача звука завершена.')
+    if(m.type==='captureError'||m.type==='cliError')return this.finish(m.text)
+    if(this.stage==='paused'&&this.windows)return
     if(m.type==='level'){const i=m.ch-1;this.levels[i]=m.value;this.lastLevel[i]=performance.now();return}
+    if(m.type==='micDetached'){
+       this.hasMic=false;this.mic='';this.talking[1]=false;this.levels[1]=0;this.transcribe=false
+       this.warning=m.text;this.notify();return
+    }
     if(m.type==='edge'){
       this.talking[m.ch-1]=m.talking
-      if(m.ch===2){this.ai?.interrupt(m.talking);if(m.talking)this.lastNearAt=performance.now()}
       return
     }
     if(m.type==='attached'){
@@ -277,13 +303,12 @@ export class Store{
        this.hasMic=m.mic;this.mic=m.device
        if(this.mode!=='check'){
           this.stage='connecting'
-          const id=this.id
-          this.ai=new LiveConnection(id,this.prefs,this.transcript,e=>{if(id===this.id)this.finish(e)},this.mode)
-          this.ai.start().catch(e=>{if(id===this.id)this.finish(errorText(e))})
-       }else{this.stage='listening';this.startTime=performance.now()}
+          const id=this.id,epoch=this.epoch,valid=()=>id===this.id&&epoch===this.epoch
+          this.ai=new LiveConnection(id,this.prefs,ev=>{if(valid())this.transcript(ev)},e=>{if(valid())this.finish(e)},this.mode,epoch)
+          this.ai.start().catch(e=>{if(valid())this.finish(errorText(e))})
+       }else{this.stage='listening';this.startTime=performance.now()-this.seconds*1000}
        if(!this.overlay)this.guard(()=>this.toggleOverlay())
     }
-    if(m.type==='cliError')return this.finish(m.text)
     if(m.type==='cliReady'&&this.mode==='codex')this.advisor=m.advisor||''
     if(m.type==='cliAnalysis'&&this.mode==='codex'&&this.stage==='listening'&&m.active)this.contextNote('Codex уточняет ответ')
     if(m.type==='cliCaption'&&this.mode==='codex')this.ai?.caption(m.role,m.delta)
@@ -293,7 +318,6 @@ export class Store{
        this.contextNote((sent?'Справка отправлена':'Справка на ПК')+' · '+m.ms+' мс')
     }
     if(m.type==='evidence'&&this.prefs.recall)this.contextNote('Факт из резюме')
-    if(m.type==='expired')return this.finish('Лимит времени достигнут. Передача звука завершена.')
     if(m.type==='detached')return this.finish('Вкладка отключена. Передача звука завершена.')
     if(m.type==='warning')this.warning=m.text
     if(m.type==='manual'&&(m.seq==null||m.seq===this.seq))this.manual=m.docs

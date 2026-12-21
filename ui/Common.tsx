@@ -28,9 +28,10 @@ export function Wave({level=0}:{level?:number}){
    })}</g>
  </svg>
 }
-export function Channels({values,compact=false,mic='Микрофон',source='Звук вкладки',output='Наушники'}:{values:Meter,compact?:boolean,mic?:string,source?:string,output?:string}){
+export function Channels({values,windows=false,compact=false,mic='Микрофон',source='Звук вкладки',output='Наушники'}:{values:Meter,windows?:boolean,compact?:boolean,mic?:string,source?:string,output?:string}){
  const icons=[Monitor,Mic,Volume2]
- return <div className={'meters'+(compact?' compact':'')}>{['Собеседник','Вы','Подсказка'].map((name,i)=>{
+ return <div className={'meters'+(compact?' compact':'')+(windows?' system':'')}>{[windows?'Windows':'Собеседник','Вы','Подсказка'].map((name,i)=>{
+  if(i===1&&windows)return null
   const I=icons[i]
   return <div key={i} className={'channel ch'+i}><I size={compact?13:16}/><div className="grow">
    <div className="split"><b>{name}</b>{!compact&&<span className="dim ellip" title={[source,mic,output][i]}>{[source,mic,output][i]}</span>}</div>
@@ -43,6 +44,16 @@ function Copy({text}:{text:string}){
  return <button className="tiny" title="Скопировать" onClick={async()=>{await navigator.clipboard.writeText(text);set(true);setTimeout(()=>set(false),1200)}}>{done?<Check size={14}/>:<CopyIcon/>}</button>
 }
 function CopyIcon(){return <svg viewBox="0 0 24 24" width="14" height="14" strokeWidth="1.7" fill="none" stroke="currentColor"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>}
+function Spoken({text}:{text:string}){
+ // Keep the transcript verbatim. Split only complete groups as speech streams in.
+ const groups:string[]=[]
+ for(const sentence of text.split(/(?<=[а-яёA-Za-z][.!?])\s+(?=[А-ЯЁA-Z])/u)){
+   const last=groups.length-1
+   if(last<0||groups[last].length>=132)groups.push(sentence)
+   else groups[last]+=' '+sentence
+ }
+ return <>{groups.map((part,i)=><span className="spoken" key={i}>{part}</span>)}</>
+}
 export function Lines({lines,mini=false,thinking=false}:{lines:Line[],mini?:boolean,thinking?:boolean}){
  const bottom=useRef<HTMLDivElement>(null),pinned=useRef(true)
  useEffect(()=>{
@@ -57,7 +68,7 @@ export function Lines({lines,mini=false,thinking=false}:{lines:Line[],mini?:bool
     <div className="author">{l.who==='assistant'?<Icon size={mini?16:21}/>:l.who==='me'?<Mic size={14}/>:<MessageSquare size={14}/>}
     <b>{l.draft?'Черновик · проверить':l.who==='assistant'&&l.tip?.kind==='fact'?'Из профиля':labels[l.who]}</b>
     <time>{l.time}</time>{!mini&&l.text&&<Copy text={l.text}/>}</div>
-    <div className="what">{l.text||<span className="throb">Обдумываю вопрос…</span>}</div>
+    <div className="what">{l.text?l.who==='assistant'?<Spoken text={l.text}/>:l.text:<span className="throb">Обдумываю вопрос…</span>}</div>
     {l.tip&&(l.tip.points.length>0||l.tip.docs?.length>0)&&<details onToggle={e=>{if(e.currentTarget.open)pinned.current=false}}>
      <summary><FileText size={14}/>{l.tip.title}<ChevronDown size={14}/></summary>
      <div className="unfold">{l.tip.points.map((a,j)=><p key={j}>{a}</p>)}

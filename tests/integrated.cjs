@@ -21,7 +21,12 @@ async function run(){
    const app=await ctx.newPage();
    app.on('pageerror',e=>errors.push(e.message));
    await app.addInitScript(token=>{
-      window.desktop={auth:async()=>token,visit:async url=>window.pair=url,overlay:async()=>{},keys:async()=>[],onAction(){},push:view=>window.pip=view,exportDocs:()=>{}};
+      const NativeAudio=Audio;
+      window.Audio=class extends NativeAudio{constructor(...a){super(...a);window.players??=[];window.players.push(this)}}
+      window.desktop={auth:async()=>token,visit:async url=>window.pair=url,overlay:async()=>{},keys:async()=>[],onAction(){},push:view=>{
+        window.pip=view
+        if(view.talking&&window.players?.length)window.voiceWhileTalking=window.players[0].volume
+      },exportDocs:()=>{}};
       const peer=window.peer=new RTCPeerConnection({iceServers:[]}),ctx=new AudioContext({sampleRate:48000});
       window.stats={frames:0,max:0,sent:0,amp:0}
       const Socket=WebSocket
@@ -104,7 +109,7 @@ async function run(){
        const ctx=new AudioContext({sampleRate:48000});await ctx.resume();
        const dest=ctx.createMediaStreamDestination(),src=ctx.createBufferSource();
        src.buffer=await ctx.decodeAudioData(await (await fetch('/mine.wav')).arrayBuffer());
-       src.connect(dest);window.talk=()=>src.start();return dest.stream;
+       src.connect(dest);window.talk=()=>src.start();window.dropMic=()=>dest.stream.getAudioTracks()[0].dispatchEvent(new Event('ended'));return dest.stream;
      };
    });
    await bridge.goto(await app.evaluate(()=>window.pair));
@@ -123,6 +128,11 @@ async function run(){
    await app.evaluate(()=>window.say('Рассмотрю хранилище внутри контура.',5700,'output'));
    await bridge.evaluate(()=>window.talk());
    await app.waitForFunction(()=>window.pip.lines.some(x=>x.who==='me'&&x.text.includes('идентификатор')),null,{timeout:8500});
+   await app.waitForFunction(()=>window.voiceWhileTalking>0)
+   assert(await app.evaluate(()=>window.voiceWhileTalking===window.pip.prefs.volume),'mic must leave output at configured volume')
+   await bridge.evaluate(()=>window.dropMic())
+   await app.waitForFunction(()=>!window.pip.hasMic&&window.pip.stage==='listening'&&window.pip.error.includes('Микрофон недоступен'))
+   assert(await app.evaluate(()=>window.peer.connectionState==='connected'),'mic disconnect must not close the guest or assistant channels')
    const info=await app.evaluate(()=>({peak:window.pcmPeak,items:window.pip.lines.map(x=>[x.who,x.text]),facts:window.events.filter(e=>e.type==='session.thinking.append').map(e=>e.content)}));
    assert(info.peak>.03);
    assert.equal(info.items.filter(x=>x[0]==='assistant').length,2);

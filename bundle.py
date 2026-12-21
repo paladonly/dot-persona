@@ -16,10 +16,10 @@ PACKAGES = {'aiohappyeyeballs','aiohttp','aiosignal','attr','attrs','certifi','f
 PY_FILES = (
     'package.json', 'paths.py', 'server.py', 'brain.py', 'architecture.txt', 'platform.txt',
     'microphone.py', 'live.py', 'codex_client.py', 'prep.py', 'vault.py', 'memory.py',
-    'reading.py', 'reference.py', 'sources.py', 'roles.py','rag.py',
+    'reading.py', 'reference.py', 'sources.py', 'roles.py','rag.py', 'win_audio.py','textbook.py','knowledge.py',
 )
 PUBLIC_FILES = {
-    'README.md': 'Начало работы.md', 'Проверки.md': 'Проверки.md',
+    'README.md': 'Начало работы.md', 'START.md': 'Быстрый старт.md', 'Проверки.md': 'Проверки.md',
     'THIRD_PARTY.md': 'Компоненты.md', 'guide.html': 'Как пользоваться.html',
     'handoff/ASTRA_GPT_LIVE.md': 'ASTRA_GPT_LIVE.md', 'handoff/LIVE_TEST.html': 'LIVE_TEST.html',
     'handoff/timings.py': 'timings.py', 'handoff/compare_voice.py': 'compare_voice.py',

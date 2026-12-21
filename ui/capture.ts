@@ -45,7 +45,8 @@ socket.onmessage=ev=>{
  const m=JSON.parse(ev.data)
  if(m.type==='paired'){
    $('badge').textContent=m.codex?'Codex Live':m.live?'GPT-Live':'Проверка звука'
-   $('privacy').textContent=m.live?(m.codex?'Звук вкладки передаётся в OpenAI через Codex по подписке. ':'Звук вкладки идёт в OpenAI API. ')+(m.transcribe?'При включении микрофон отдельно передаётся в OpenAI для расшифровки.':'Микрофон остаётся на компьютере и управляет приглушением.')+' Используйте наушники.':'Проверка индикаторов без передачи в OpenAI. Расшифровка и подсказки отключены.'
+   $('privacy').textContent=m.live?(m.codex?'Звук вкладки передаётся в OpenAI через Codex по подписке. ':'Звук вкладки идёт в OpenAI API. ')+(m.transcribe?'При включении микрофон отдельно передаётся в OpenAI для расшифровки.':'Микрофон нужен только для индикатора. Ваша речь не заглушает подсказку.')+' Используйте наушники.':'Проверка индикаторов без передачи в OpenAI. Расшифровка и подсказки отключены.'
+   useMic.checked=!!m.transcribe;device.hidden=!useMic.checked
    start.disabled=false;enumerate()
  }
  if(m.type==='finish')finish()
@@ -69,19 +70,22 @@ start.onclick=async()=>{
     if(done){clean();return}
     const end=()=>finish()
     v.onended=end;tab.getAudioTracks()[0].onended=end
-    let mic:MediaStream|undefined
+    let mic:MediaStream|undefined,micFailed=false
     if(useMic.checked){
       try{
         mic=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,
           deviceId:device.value?{exact:device.value}:undefined}})
         streams.push(mic)
-        mic.getAudioTracks()[0].onended=end
-      }catch{throw new Error('Микрофон недоступен. Разрешите его в браузере или снимите флажок и повторите.')}
+        mic.getAudioTracks()[0].onended=()=>{
+          mic=undefined;micFailed=true;$('yourRow').style.display='none'
+          if(!done&&active&&socket.readyState===1)socket.send(JSON.stringify({op:'micEnded'}))
+        }
+      }catch{mic=undefined;micFailed=true}
     }
     if(done||socket.readyState!==1){clean();return}
     ctx=new AudioContext({sampleRate:48000});await ctx.audioWorklet.addModule('/input.js')
     await ctx.resume();track(tab,1);if(mic)track(mic,2)
-    socket.send(JSON.stringify({op:'attached',mic:!!mic,device:mic?.getAudioTracks()[0].label||''}))
+    socket.send(JSON.stringify({op:'attached',mic:!!mic,micFailed,device:mic?.getAudioTracks()[0].label||''}))
     active=true
     $('badge').textContent='Идёт передача';$('badge').className='on'
     $('title').textContent='Звук подключён'

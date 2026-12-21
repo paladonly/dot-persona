@@ -26,6 +26,18 @@ module.exports=async function smoke(win,getOverlay,root,app){
  };
  try{
    await wait(test('connect')+' && !'+test('connect')+'.disabled',55000);
+   if(process.argv.includes('--book')){
+     await wait('document.querySelector(".profile").innerText.includes("Пример · 1С")');
+     await wait(test('book-bar')+' && '+test('book-bar')+'.querySelector("progress")',15000);
+     await shot('00-import');
+     await wait(test('book-open'),145000);
+     await shot('00-ready');
+     await click('book-open');
+     await click('book-probe');
+     await wait(test('book-result')+'?.querySelectorAll(".passage").length===2');
+     await run('document.querySelector("dialog .square").click()');
+     console.log('OK: startup book, progress, two volumes, offline search');
+   }
    await click('profiles');
    await wait('Array.from(document.querySelectorAll(".profiles button")).some(b=>b.innerText.includes("Пример · 1С"))');
    await run('Array.from(document.querySelectorAll(".profiles button")).find(b=>b.innerText.includes("Пример · 1С")).click()');

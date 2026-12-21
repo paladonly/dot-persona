@@ -2,15 +2,34 @@
 setlocal EnableExtensions DisableDelayedExpansion
 title Dot Persona - Codex CLI
 if not defined LOCALAPPDATA goto failed
-set "DP_ROOT=%LOCALAPPDATA%\DotPersona\versions\0.12.0-cli"
+set "DP_BOOK="
+if "%~1"=="" goto launch
+if /i "%~1"=="check" goto launch
+if /i "%~1"=="test" goto launch
+if not "%~2"=="" goto usage
+if /i "%~x1"==".rar" goto book
+if /i "%~x1"==".pdf" goto book
+if /i "%~x1"==".zip" goto book
+:usage
+echo Use: Start-DotPersona.cmd "D:\Books\1C.rar"
+echo Or run without arguments and select a book in the app.
+exit /b 2
+:book
+set "DP_BOOK=%~f1"
+if not "%DP_BOOK:~1,2%"==":\" goto usage
+if exist "%DP_BOOK%" goto launch
+echo The file was not found. Check the path or select the book in the app.
+exit /b 2
+:launch
+set "DP_ROOT=%LOCALAPPDATA%\DotPersona\versions\0.13.0-windows"
 set "DP_APP=%DP_ROOT%\Dot Persona"
 if exist "%DP_APP%\Dot Persona.exe" goto ready
 echo First launch: downloading Dot Persona for Windows x64 from GitHub (166 MB).
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -Command ^
   "$ErrorActionPreference = 'Stop';" ^
   "$env:PSModulePath = $PSHOME + '\Modules'; Import-Module Microsoft.PowerShell.Utility;" ^
-  "$url = 'https://github.com/paladonly/dot-persona/releases/download/v0.12.0-cli/Dot-Persona-0.12.0-cli-win-x64.zip';" ^
-  "$sha = '01c6f89fc4b8f17edfc45356d8e3b7b9e773d5ce620d92da80e49f52d67e4193';" ^
+  "$url = 'https://github.com/paladonly/dot-persona/releases/download/v0.13.0-windows/Dot-Persona-0.13.0-win-x64.zip';" ^
+  "$sha = 'a119992c53dfddabbd996ec033d1393c8bac84491d59993f762a6bf074ff0007';" ^
   "$parent = [IO.Directory]::CreateDirectory((Split-Path -Parent $env:DP_ROOT)).FullName;" ^
   "$stage = Join-Path $parent ([guid]::NewGuid().ToString('N'));" ^
   "$zip = [IO.Path]::GetTempFileName();" ^
@@ -31,7 +50,13 @@ if errorlevel 1 goto failed
 if not exist "%DP_APP%\resources\app\runtime\python\python.exe" goto failed
 if /i "%~1"=="check" goto check
 if /i "%~1"=="test" start "" "%DP_APP%\LIVE_TEST.html"
+if defined DP_BOOK goto withbook
 start "" /D "%DP_APP%" "%DP_APP%\Dot Persona.exe"
+if errorlevel 1 goto failed
+exit /b 0
+
+:withbook
+start "" /D "%DP_APP%" "%DP_APP%\Dot Persona.exe" --book "%DP_BOOK%"
 if errorlevel 1 goto failed
 exit /b 0
 
@@ -45,6 +70,6 @@ exit /b %DP_RESULT%
 
 :failed
 echo Dot Persona could not start. You can also download the full ZIP:
-echo https://github.com/paladonly/dot-persona/releases/tag/v0.12.0-cli
+echo https://github.com/paladonly/dot-persona/releases/tag/v0.13.0-windows
 pause
 exit /b 1

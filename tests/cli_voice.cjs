@@ -41,7 +41,7 @@ function observe(token){
      const m=JSON.parse(e.data);
      if(m.type==='cliReady')window.models={requested:m.requested,advisor:m.advisor};
      if(!window.test)return;
-     if(m.type==='bankUpdate')window.test.events.push({kind:'bank',key:m.note?.key||'',status:m.state,lookupMs:m.ms,holdMs:m.holdMs,early:m.early,time:time()});
+     if(m.type==='bankUpdate')window.test.events.push({kind:'bank',key:m.note?.key||'',pages:m.note?.passages?.length||0,status:m.state,lookupMs:m.ms,holdMs:m.holdMs,early:m.early,time:time()});
      if(m.type==='cliAnalysis')window.test.events.push({kind:m.active?'analysis-start':'analysis-end',time:time()});
      if(m.type==='evidence')window.test.events.push({kind:'profile',time:time()});
    })}
@@ -95,13 +95,17 @@ function observe(token){
 }
 async function one(clip,guest,app,pip){
  const {id}=clip;
- await guest.evaluate(async id=>{
+ if(!meta.windowsFixture)await guest.evaluate(async id=>{
    const player=document.querySelector('audio');
    player.src='/'+id+'.wav';
    await new Promise((ok,bad)=>{player.oncanplaythrough=ok;player.onerror=bad;player.load()});
  },id);
  await app.evaluate(()=>{window.test={begin:window.view.lines.length,guestPeak:0,hintPeak:0,blocks:[],events:[]}});
- const when=await guest.evaluate(async c=>{
+ const when=meta.windowsFixture?await guest.evaluate(async ({c,token})=>{
+   const r=await fetch('/fixture?case='+encodeURIComponent(c.id),{headers:{'X-Persona':token}});
+   const end=(await r.json()).when-(c.duration-c.last)
+   return {end,expected:end}
+ },{c:clip,token}):await guest.evaluate(async c=>{
    const player=document.querySelector('audio'),now=()=>performance.timeOrigin+performance.now();
    const ended=new Promise(r=>player.onended=()=>r(now()-(c.duration-c.last)));
    await player.play();
@@ -163,13 +167,17 @@ async function run(){
    });
    const guest=await ctx.newPage();await guest.goto(base+'/call');
    const app=await ctx.newPage();await app.addInitScript(observe,token);
+   if(meta.windowsFixture)await app.addInitScript(()=>{
+     document.addEventListener('readystatechange',()=>{if(window.desktop)window.desktop.systemAudio=true})
+     navigator.mediaDevices.getUserMedia=navigator.mediaDevices.getDisplayMedia=async()=>{throw Error('Real capture forbidden')}
+   })
    const pip=await ctx.newPage();await pip.setViewportSize({width:448,height:590});
    await pip.addInitScript(()=>{window.desktop={command(){},onState(f){window.setView=f}}});
    await pip.goto(base+'/?view=overlay');
    await app.goto(base+'/');
    await app.locator('.profile').filter({hasText:'Демо · '+role}).waitFor();
    await app.getByTestId('codex').click();
-   await app.getByTestId('connect').filter({hasText:'Подключить вкладку'}).waitFor({timeout:24000});
+   await app.getByTestId('connect').filter({hasText:meta.windowsFixture?'Подключить Windows':'Подключить вкладку'}).waitFor({timeout:24000});
    await app.screenshot({path:path.join(out,'home.png')});
    await app.getByTestId('connect').click();
    const checks=app.locator('dialog .check input');
@@ -181,9 +189,12 @@ async function run(){
    await checks.first().check();assert(await start.isDisabled());
    await checks.last().check();
    await app.screenshot({path:path.join(out,'consent.png')});
+   let at=Date.now(),bridge
+   if(meta.windowsFixture)assert.equal(await app.getByTestId('source-windows').getAttribute('aria-pressed'),'true')
    await start.click();
+   if(!meta.windowsFixture){
    await app.waitForFunction(()=>window.pair);
-   const bridge=await ctx.newPage();
+   bridge=await ctx.newPage();
    await bridge.addInitScript(()=>{
      const capture=navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);
      navigator.mediaDevices.getDisplayMedia=async options=>{
@@ -194,8 +205,9 @@ async function run(){
    await bridge.goto(await app.evaluate(()=>window.pair));
    await bridge.locator('#start:enabled').waitFor();
    await bridge.locator('#mic').uncheck();
-   const at=Date.now();
+   at=Date.now();
    await bridge.locator('#start').click();
+   }
    await app.waitForFunction(()=>window.view?.stage==='listening'||window.view?.error,null,{timeout:85000});
    result.setupMs=Date.now()-at;
    const state=await app.evaluate(()=>({error:window.view.error,mode:window.view.mode,mic:window.view.hasMic,model:window.voiceName||null}));
@@ -206,12 +218,25 @@ async function run(){
    assert(result.requested==='gpt-live-1.2'&&result.advisor,'Missing model selection');
    await sleep(600);
    for(const c of cases)await one(c,guest,app,pip);
+   if(meta.windowsFixture){
+     await app.evaluate(()=>{window.oldPeer=window.peer;window.act('listen-off')})
+     await app.waitForFunction(()=>window.view.stage==='paused'&&window.oldPeer.connectionState==='closed')
+     const before=await app.evaluate(()=>window.view.lines.length)
+     const resume=Date.now()
+     await app.evaluate(()=>window.act('listen-on'))
+     await app.waitForFunction(()=>window.view.stage==='listening'&&window.oldPeer!==window.peer||window.view.error,null,{timeout:85000})
+     result.reconnectMs=Date.now()-resume
+     await sleep(2200)
+     assert(await app.evaluate(n=>window.view.stage==='listening'&&!window.view.error&&window.view.lines.length===n,before))
+     console.log('Reconnected without replay',result.reconnectMs)
+   }else{
    await app.getByTestId('pause').click();
    await bridge.waitForFunction(()=>document.querySelector('#badge').textContent==='Пауза');
    await app.getByTestId('pause').click();
    await bridge.waitForFunction(()=>document.querySelector('#badge').textContent==='Идёт передача');
+   }
    await app.getByTestId('stop').click();
-   await bridge.waitForFunction(()=>document.querySelector('#badge').textContent==='Отключено');
+   if(bridge)await bridge.waitForFunction(()=>document.querySelector('#badge').textContent==='Отключено');
    await app.waitForFunction(()=>window.peer.connectionState==='closed');
    result.ended=true;flush();
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

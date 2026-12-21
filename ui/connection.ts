@@ -32,7 +32,8 @@ export function addDelta(lines:Line[],ev:any){
  while(i>=0&&copy[i].who!==who)i--
  const last=copy[i]
  if(last&&last.end!==undefined&&joinCaption(ev.start_ms-last.end,ev.delta)&&last.text.length<760){
-   copy[i]={...last,text:(last.text+ev.delta).replace(/ +([,.;:!?…])/g,'$1'),end:ev.end_ms}
+   const gap=(/[а-яё][.!?…]$/u.test(last.text)&&/^[А-ЯЁ]/u.test(ev.delta)||/[,;:!?…]$/u.test(last.text)&&/^[А-Яа-яЁё]/u.test(ev.delta))?' ':''
+   copy[i]={...last,text:(last.text+gap+ev.delta).replace(/ +([,.;:!?…])/g,'$1'),end:ev.end_ms}
  }else{
    const text=ev.delta.replace(/^\s*[,.;:!?…]+\s*/,'').trimStart()
    if(text)copy.push({who,text,time:now(),start:ev.start_ms,end:ev.end_ms})
@@ -63,13 +64,12 @@ export class LiveConnection{
  private stopped=false
  private accepted=false
  private silenceUntil=0
- private near=false
  private paused=false
  private deadlineTimer=0
  private sources:Record<string,'rtc'|'cli'>={}
  private fallbackTimers=new Set<number>()
  private readonly native:boolean
- constructor(private id:string,private settings:Preferences,private onEvent:(m:any)=>void,private onFail:(m:string)=>void,mode:Mode='live'){
+ constructor(private id:string,private settings:Preferences,private onEvent:(m:any)=>void,private onFail:(m:string)=>void,mode:Mode='live',private epoch=0){
    this.native=mode==='codex'
    const pc=this.pc
    this.events=pc.createDataChannel('oai-events')
@@ -132,11 +132,11 @@ export class LiveConnection{
     const a=new Float32Array(512);this.analyzer.getFloatTimeDomainData(a)
     return Math.min(1,Math.sqrt(a.reduce((s,n)=>s+n*n,0)/512)*8)
  }
- private volume(){this.output.volume=this.settings.mute||(this.near&&this.settings.interrupt)||this.paused||performance.now()<this.silenceUntil?0:this.settings.volume}
+ // Microphone activity is a meter only. It must not mute the earpiece.
+ private volume(){this.output.volume=this.settings.mute||this.paused||performance.now()<this.silenceUntil?0:this.settings.volume}
  configure(p:Preferences){this.settings=p;this.volume()}
- interrupt(talking:boolean){this.near=talking;this.volume()}
  pause(b:boolean){
-    this.paused=b;this.near=false;this.prior=[];this.resetPending()
+    this.paused=b;this.prior=[];this.resetPending()
     this.node?.port.postMessage(null)
     if(b)this.silenceUntil=0
     this.volume()
@@ -166,12 +166,12 @@ export class LiveConnection{
    if(this.stopped)return
    this.watchdog=window.setTimeout(()=>this.onFail('GPT-Live не подтвердил запуск. Сессия закрыта.'),this.native?75000:32000)
    this.deadlineTimer=window.setTimeout(()=>this.onFail('Лимит времени достигнут.'),this.settings.minutes*60000)
-   const result=await api('live',{id:this.id,sdp:pc.localDescription?.sdp})
+   const result=await api('live',{id:this.id,sdp:pc.localDescription?.sdp,epoch:this.epoch})
    if(!this.stopped)await pc.setRemoteDescription({type:'answer',sdp:result.sdp})
  }
  fact(text:string){
     if(!this.native&&!this.stopped&&!this.paused&&this.accepted&&this.events.readyState==='open'){
-       this.events.send(JSON.stringify({type:'session.thinking.append',event_id:crypto.randomUUID(),delegation_id:null,content:text.slice(0,480)}))
+       this.events.send(JSON.stringify({type:'session.thinking.append',event_id:crypto.randomUUID(),delegation_id:null,content:text.slice(0,1400)}))
        return true
     }
     return false
