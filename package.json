@@ -1,24 +1,42 @@
 {
   "name": "dot-persona",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "private": true,
   "description": "Персональная подготовка и голосовые подсказки для специалиста",
   "main": "desktop/main.cjs",
   "scripts": {
     "build": "node build.cjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check --error-on-warnings",
+    "format": "biome check --write",
+    "unit": "node --test tests/*.test.cjs",
+    "check": "node tools/check.cjs",
+    "check:sources": "node tools/check.cjs --sources",
+    "test": "node tools/check.cjs --browser",
+    "package:windows": "python bundle.py --zip"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "^5.2.0",
+    "@base-ui/react": "^1.10.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/onest": "^5.3.2",
     "lucide-react": "^0.563.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "electron": "45.8.2",
     "esbuild": "^0.27.0",
+    "playwright": "1.62.1",
     "typescript": "^5.9.0"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.18"
   }
 }

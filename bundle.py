@@ -1,126 +1,172 @@
-"""Build the Windows application with the shared, verified OpenAI client runtime. No network calls."""
+from __future__ import annotations
+
 import argparse
-import hashlib
-from pathlib import Path, PurePosixPath
+import json
 import shutil
 import subprocess
+import tempfile
 import zipfile
+from collections.abc import Iterator
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-RUNTIME = ROOT / 'runtime'
-DIST = ROOT / 'dist' / 'openai' / 'Dot Persona'
-RUNTIME_MARKER = '2e8b6861d214bdd432ca7df792b80d51085dd988f176c8f2f0c407df9a760416'
-ACCEPTED_DIGESTS = {RUNTIME_MARKER}
-PACKAGES = {'aiohappyeyeballs','aiohttp','aiosignal','attr','attrs','certifi','frozenlist',
-            'idna','multidict','propcache','pypdf','typing_extensions','yarl'}
-PY_FILES = (
-    'package.json', 'paths.py', 'server.py', 'brain.py', 'architecture.txt', 'platform.txt',
-    'microphone.py', 'live.py', 'codex_client.py', 'prep.py', 'vault.py', 'memory.py',
-    'reading.py', 'reference.py', 'sources.py', 'roles.py','rag.py', 'win_audio.py','textbook.py','knowledge.py',
-)
+from persona.edition import APP_VERSION, bank_path
+from tools.windows_runtime import PROJECT, copy_runtime, restore, sha256
+
+PRODUCT = "Dot Persona"
+DESTINATION = PROJECT / "dist" / "windows"
+ASSETS = PROJECT / "static"
+ARCHIVE = f"Dot-Persona-{APP_VERSION}-win-x64.zip"
 PUBLIC_FILES = {
-    'README.md': 'Начало работы.md', 'START.md': 'Быстрый старт.md', 'Проверки.md': 'Проверки.md',
-    'THIRD_PARTY.md': 'Компоненты.md', 'guide.html': 'Как пользоваться.html',
-    'handoff/ASTRA_GPT_LIVE.md': 'ASTRA_GPT_LIVE.md', 'handoff/LIVE_TEST.html': 'LIVE_TEST.html',
-    'handoff/timings.py': 'timings.py', 'handoff/compare_voice.py': 'compare_voice.py',
-    'РАЗРАБОТКА.md': 'РАЗРАБОТКА.md',
+    "START.md": "Быстрый старт.md",
+    "THIRD_PARTY.md": "Компоненты.md",
+    "guide.html": "Как пользоваться.html",
+    "voice_tests/LIVE_TEST.html": "LIVE_TEST.html",
+    "voice_tests/timings.py": "timings.py",
+    "voice_tests/compare_voice.py": "compare_voice.py",
+    "static/third-party.txt": "licenses/frontend.txt",
 }
-if (ROOT/'question_bank.json').is_file():
-    PY_FILES+=('question_bank.json',)
-    PUBLIC_FILES['bank_sources/UPSTREAM-LICENSE.txt']='licenses/questions-MIT.txt'
-    PUBLIC_FILES['bank_sources/README.md']='Источники вопросов.md'
-PUBLIC_FILES['RAG.md']='RAG.md'
-BINARY_FOLDERS = ('python', 'vendor')
 
 
-def runtime_path(name):
-    """Select only third-party runtime files. Always build app code and assets from this checkout."""
-    rel = PurePosixPath(name)
-    if len(rel.parts)<2 or rel.is_absolute() or '..' in rel.parts or '\\' in name or ':' in name or rel.parts[0] != 'Dot Persona':
-        raise ValueError('Unsafe archive entry')
-    parts = rel.parts[1:]
-    if len(parts)>4 and parts[:3] == ('resources', 'app', 'runtime') and parts[3] in BINARY_FOLDERS:
-        return Path(*parts[3:])
-    if len(parts) == 1 and (rel.suffix in {'.dll', '.pak', '.bin', '.dat', '.json'}
-                            or rel.name in {'version', 'Dot Persona.exe', 'LICENSES.chromium.html', 'LICENSE'}):
-        return Path('electron', rel.name)
-    if parts[0] in {'locales', 'licenses'}:
-        return Path('electron', *parts)
-    return None
+def copy(source: Path, destination: Path) -> None:
+    if source.is_symlink() or not source.resolve().is_relative_to(PROJECT):
+        raise ValueError(f"Недопустимый путь {source}")
+    destination.parent.mkdir(exist_ok=True, parents=True)
+    shutil.copyfile(source, destination)
 
 
-def restore(archive):
-    with archive.open('rb') as handle:
-        if hashlib.file_digest(handle, 'sha256').hexdigest() not in ACCEPTED_DIGESTS:
-            raise ValueError('SHA-256 mismatch. Use the original Dot Persona 0.11.0 Windows x64 release ZIP.')
-        handle.seek(0)
-        with zipfile.ZipFile(handle) as z:
-            for info in z.infolist():
-                if info.is_dir():
-                    continue
-                path = runtime_path(info.filename)
-                if path is None:
-                    continue
-                target = RUNTIME / path
-                if not target.resolve().is_relative_to(RUNTIME.resolve()):
-                    raise ValueError('Runtime path points outside the project')
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with z.open(info) as source, target.open('wb') as out:
-                    shutil.copyfileobj(source, out, length=1024 * 1024)
-    (RUNTIME / '.version').write_text(RUNTIME_MARKER, encoding='ascii')
+def build_frontend() -> None:
+    node = shutil.which("node")
+    if not node:
+        raise RuntimeError("Установите Node.js и выполните pnpm install --frozen-lockfile")
+    subprocess.run([node, "build.cjs"], cwd=PROJECT, check=True)
 
 
-def copy_tree(source, target):
-    shutil.copytree(source, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
-        '__pycache__', '*.pyc', '*.log', '.git', '.env', '*.db', '*.sqlite*', '*.pem.local'
-    ))
+def assets() -> Iterator[Path]:
+    for filename in json.loads((ASSETS / "manifest.json").read_text("utf8")):
+        if Path(filename).name != filename or filename.startswith("."):
+            raise ValueError("Недопустимое имя файла в манифесте интерфейса.")
+        if filename != "third-party.txt":
+            yield ASSETS / filename
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('archive', nargs='?', type=Path, help='Official Windows ZIP. Required on first build.')
-    args = parser.parse_args()
-    if args.archive:
-        restore(args.archive)
-    marker = RUNTIME / '.version'
-    if not marker.is_file() or marker.read_text(encoding='ascii') != RUNTIME_MARKER:
-        parser.error('Pass the original Windows ZIP once to restore the runtime.')
-    build()
+def include_question_banks(destination: Path) -> None:
+    from persona.context.rag import load
+
+    for pack in ("1c", "python"):
+        dataset = bank_path(pack)
+        bank, _ = load(dataset)
+        if not bank or bank.pack != pack:
+            raise ValueError(f"Не прошёл проверку банк {pack}")
+        copy(dataset, destination / "resources" / "app" / dataset.relative_to(PROJECT))
+        copy(
+            dataset.with_name("UPSTREAM-LICENSE.txt"),
+            destination / "licenses" / f"questions-{pack}.txt",
+        )
+        copy(dataset.with_name("README.md"), destination / "licenses" / f"sources-{pack}.md")
 
 
-def build():
-    if 'question_bank.json' in PY_FILES:
-        import paths
-        from rag import load
-        if not load(ROOT/'question_bank.json')[0]:raise ValueError('Cannot distribute an invalid question bank')
-    subprocess.run(['node', 'build.cjs'], cwd=ROOT, check=True)
-    DIST.mkdir(parents=True,exist_ok=True)
-    for path in (RUNTIME / 'electron').iterdir():
-        if path.is_file():shutil.copy2(path,DIST/path.name)
-        elif path.name=='locales':copy_tree(path,DIST/path.name)
-        elif path.name=='licenses':
-            for name in ('lucide-react.txt','manrope.txt','react.txt','react-dom.txt'):
-                (DIST/'licenses').mkdir(exist_ok=True)
-                shutil.copy2(path/name,DIST/'licenses'/name)
-    app = DIST / 'resources' / 'app'
-    app.mkdir(parents=True, exist_ok=True)
-    copy_tree(RUNTIME/'python', app/'runtime'/'python')
-    target=app/'runtime'/'vendor'
-    target.mkdir(parents=True,exist_ok=True)
-    for path in (RUNTIME/'vendor').iterdir():
-        key=path.name.split('-',1)[0] if path.name.endswith('.dist-info') else path.stem
-        if key not in PACKAGES:continue
-        if path.is_dir():copy_tree(path,target/path.name)
-        else:shutil.copy2(path,target/path.name)
-    for name in PY_FILES:
-        shutil.copy2(ROOT / name, app / name)
-    for folder in ('desktop', 'static'):
-        copy_tree(ROOT / folder, app / folder)
-    copy_tree(ROOT / 'guide', DIST / 'guide')
-    for src, dst in PUBLIC_FILES.items():
-        shutil.copy2(ROOT / src, DIST / dst)
-    print(DIST / 'Dot Persona.exe')
+def assemble(destination: Path) -> None:
+    copy_runtime(destination)
+    application = destination / "resources" / "app"
+    for filename in ("package.json", "edition.txt", "architecture.txt", "platform.txt"):
+        copy(PROJECT / filename, application / filename)
+    for path in (PROJECT / "persona").rglob("*.py"):
+        if not any(
+            item.startswith(".") or item == "__pycache__"
+            for item in path.relative_to(PROJECT).parts
+        ):
+            copy(path, application / path.relative_to(PROJECT))
+    for name in ("main.cjs", "preload.cjs"):
+        copy(PROJECT / "runtime" / "shell" / name, application / "desktop" / name)
+    copy(PROJECT / "desktop" / "smoke.cjs", application / "desktop" / "smoke.cjs")
+    for path in assets():
+        copy(path, application / "static" / path.name)
+    for source, relative in PUBLIC_FILES.items():
+        copy(PROJECT / source, destination / relative)
+    for image in (PROJECT / "guide").iterdir():
+        if image.suffix in {".svg", ".png"}:
+            copy(image, destination / "guide" / image.name)
+    include_question_banks(destination)
 
 
-if __name__ == '__main__':
+def compress(directory: Path, output: Path) -> None:
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for source in sorted(directory.rglob("*")):
+            if source.is_file():
+                relative = source.relative_to(directory.parent).as_posix()
+                entry = zipfile.ZipInfo(relative)
+                entry.compress_type = zipfile.ZIP_DEFLATED
+                entry.create_system = 0
+                entry.external_attr = 0x20
+                with source.open("rb") as stream, archive.open(entry, "w") as target:
+                    shutil.copyfileobj(stream, target, length=1024 * 1024)
+    print(f"{output.name}  {output.stat().st_size / 1_000_000:.1f} MB")
+    print(f"SHA-256  {sha256(output)}")
+
+
+def install(staged: Path, target: Path) -> None:
+    if not target.exists():
+        staged.rename(target)
+        return
+    if (
+        target.is_symlink()
+        or target.is_junction()
+        or not (target / ("resources/app/persona/__main__.py")).is_file()
+    ):
+        raise ValueError(
+            "В папке назначения уже есть файлы. Укажите свободный каталог через --output."
+        )
+    for path in staged.rglob("*"):
+        if not path.is_file():
+            continue
+        installed = target / path.relative_to(staged)
+        if not installed.resolve().is_relative_to(target.resolve()):
+            raise ValueError(f"Путь за пределами сборки {installed}")
+        if installed.exists() and sha256(installed) == sha256(path):
+            continue
+        installed.parent.mkdir(exist_ok=True, parents=True)
+        path.replace(installed)
+
+
+def build(output: Path, *, archive: bool) -> Path:
+    build_frontend()
+    output.mkdir(parents=True, exist_ok=True)
+    destination = output / PRODUCT
+    with tempfile.TemporaryDirectory(dir=output, prefix="staging-") as temporary:
+        stage = Path(temporary) / PRODUCT
+        assemble(stage)
+        if archive:
+            package = stage.parent / ARCHIVE
+            compress(stage, package)
+            package.replace(output / ARCHIVE)
+        install(stage, destination)
+    return destination / f"{PRODUCT}.exe"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Сборка Dot Persona для Windows x64")
+    parser.add_argument("runtime", nargs="?", type=Path, help="Исходный архив Dot Persona 0.11.0")
+    parser.add_argument(
+        "--restore-only", action="store_true", help="Только проверить и развернуть среду"
+    )
+    parser.add_argument("--zip", action="store_true", help="Также создать переносимый ZIP")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DESTINATION,
+        help="Родительский каталог для папки Dot Persona",
+    )
+    options = parser.parse_args()
+    if options.restore_only and not options.runtime:
+        parser.error("--restore-only требует исходный ZIP.")
+    try:
+        if options.runtime:
+            restore(options.runtime)
+        if not options.restore_only:
+            print(build(options.output.resolve(), archive=options.zip))
+    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
     main()

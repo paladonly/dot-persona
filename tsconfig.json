@@ -1,4 +1,21 @@
 {
- "compilerOptions":{"target":"ES2022","lib":["ES2022","DOM","DOM.Iterable"],"module":"ESNext","moduleResolution":"bundler","strict":true,"jsx":"react-jsx","skipLibCheck":true,"noEmit":true,"allowSyntheticDefaultImports":true},
- "include":["ui/**/*.ts","ui/**/*.tsx"]
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowSyntheticDefaultImports": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["react", "react-dom"]
+  },
+  "include": ["ui/**/*.ts", "ui/**/*.tsx", "desktop/**/*.ts"]
 }

@@ -1,0 +1,276 @@
+@import "./fonts.css";
+:root {
+  color-scheme: light;
+  --text: #102a46;
+  --muted: #465d77;
+  --line: #356d9e22;
+  --border: #426f9b36;
+  --bg: #e4f2ff;
+  --hover: #dfedfb80;
+  --active: #dcefff;
+  --accent: #0067c0;
+  --green: #168264;
+  --soft: #eff8ff;
+  --red: #b72b41;
+  --shadow: 0 5px 22px #20588b0b, 0 1px 3px #154c8211, inset 0 1px 0 #ffffffbf;
+  --glass: 0.72;
+
+  --frost: blur(24px) saturate(135%);
+
+  --radius: 18px;
+  --mono: "JetBrains Mono", Consolas, monospace;
+  --nav-width: clamp(207px, 18.75vw, 258px);
+  font:
+    14px / 1.5 "Onest",
+    "Segoe UI",
+    sans-serif;
+  color: var(--text);
+  background: transparent;
+  font-synthesis: none;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root,
+.app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+body {
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    color 0.12s,
+    box-shadow 0.12s;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+  padding: 0;
+  -webkit-app-region: no-drag;
+}
+button:disabled,
+select:disabled,
+input:disabled,
+textarea:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #1687eb;
+  outline-offset: 2px;
+}
+svg,
+.logo {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+button:not(:disabled):hover {
+  background: var(--hover);
+}
+button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
+  flex: none;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 29px;
+  font-weight: 730;
+  letter-spacing: -0.92px;
+  line-height: 1.28;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.42px;
+  line-height: 1.38;
+  font-weight: 690;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 660;
+  letter-spacing: -0.15px;
+}
+p,
+small,
+.dim,
+.smalltext {
+  color: var(--muted);
+}
+p {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.58;
+}
+small,
+.smalltext {
+  font-size: 12px;
+  font-weight: 520;
+  line-height: 1.55;
+}
+strong,
+b {
+  font-weight: 645;
+}
+time,
+kbd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+time {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+kbd {
+  font-size: 11px;
+  font-weight: 550;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 3px 7px;
+  box-shadow: 0 1px 0 var(--border);
+}
+.ellip {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.split,
+.buttons,
+.toolbar,
+.profile,
+.brand,
+.navitem,
+.file,
+.keyline,
+.pagehead,
+.author,
+.chathead,
+.channel,
+.check,
+.notice,
+.alert,
+.specs > div,
+.preprow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.split,
+.specs > div,
+.pagehead,
+.toggle {
+  justify-content: space-between;
+}
+.end {
+  justify-content: flex-end;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.flexcol,
+.stack,
+.page,
+.scroll,
+.rail,
+.chat,
+.lines,
+.nav,
+.nav nav,
+.historylist,
+.historybody,
+.paperlist,
+.dialogbody {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.stack,
+.scroll,
+.rail {
+  gap: 17px;
+}
+.stack {
+  align-self: start;
+  width: 100%;
+}
+.full {
+  width: 100%;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+  border-radius: 50%;
+  background: #31af85;
+  flex: none;
+}
+.dot.warn {
+  background: #e3a034;
+}
+.spin {
+  animation: rotate 1s linear infinite;
+  width: 15px;
+  height: 15px;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #9299b244;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9299b28f;
+}
+::selection {
+  background: #429ffa45;
+}
+
+.app {
+  --sheet: rgb(255 255 255 / calc(1 - 0.66 * var(--glass)));
+  --edge: 1px solid rgb(255 255 255 / calc(1 - 0.31 * var(--glass)));
+}

@@ -1,52 +1,199 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; frame-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Dot Persona · Первые шаги</title>
-<link rel="icon" href="guide/mark.svg">
-<style>
-*{box-sizing:border-box}body{margin:0;color:#242939;background:#f7f8fb;font:16px/1.6 "Segoe UI",sans-serif}header,main,footer{max-width:1070px;margin:auto;padding:28px 30px}
-header{display:flex;align-items:center;font-size:21px;font-weight:700;gap:12px;letter-spacing:-.4px}nav{margin-left:auto;display:flex;gap:24px;flex-wrap:wrap;font-size:14px}a{color:#5943bf;text-underline-offset:3px}nav a{text-decoration:none}a:hover{text-decoration:underline}
-section{padding:42px 0;border-top:1px solid #dfe4ee}.intro, .pair{display:grid;grid-template-columns:1.55fr 1fr;gap:48px;align-items:center}
-.intro{padding:2px 0 46px;border:0}h1{font-size:clamp(34px,4.7vw,53px);letter-spacing:-1.7px;line-height:1.12;margin:18px 0 25px}h2{font-size:29px;letter-spacing:-.7px;margin:0 0 13px}h3{font-size:19px;margin:0 0 9px}p,li{color:#47526a}strong{color:#21263b}
-small,footer,figcaption{color:#64708a;font-size:13px}.badge{display:inline-block;background:#e4f6ed;color:#0e795c;padding:5px 12px;border-radius:20px;font-size:13px;font-weight:700}
-figure{margin:0;text-align:center}figcaption{padding:8px}figure img{width:100%;border-radius:16px;box-shadow:0 10px 32px #1e294017;display:block}.intro img{max-width:333px;margin:auto}.pair img{max-width:400px;margin:auto}
-strong{font-weight:620}ol{padding-left:22px}li{margin:8px 0;padding-left:4px}li::marker{font-weight:700;color:#5d4add}
-.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}.box,.warning{padding:22px;border-radius:16px;border:1px solid #e1e3ef;background:white;font-size:15px}.box p{margin:0}
-.warning{background:#f2effe;color:#412e94;margin:18px 0}.warning strong{color:#39288b}
-details{margin-top:16px;background:white;border-radius:12px;padding:14px 18px;border:1px solid #e2e4ed}summary{cursor:pointer;font-weight:650}details figure{margin:15px 0}kbd{display:inline-block;padding:1px 5px;border:1px solid #d4d7e6;background:white;border-radius:5px;color:#44476a}
-footer{padding-top:0}ul{padding-left:20px}
-@media(max-width:750px){header{flex-wrap:wrap}nav{width:100%;gap:16px}.intro,.pair,.boxes{grid-template-columns:1fr;gap:17px}main{padding-top:6px}section{padding:27px 0}.intro img{max-width:270px}li,p{font-size:15px}}
-</style></head>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Dot Persona · Как пользоваться</title>
+  <link rel="icon" href="guide/mark.svg">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #102b47;
+      --muted: #3d5973;
+      --accent: #0067c0;
+      --rule: 1px solid #3475ac26;
+      --edge: 1px solid #ffffffcf;
+      --glass: #ffffff9e;
+      font: 16px/1.6 "Segoe UI", sans-serif;
+      color: var(--ink);
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 2% 2%, #b7dfff8c, transparent 62%),
+        radial-gradient(ellipse at 97% 3%, #c3f4ff99, transparent 54%),
+        linear-gradient(108deg, #f8fcff, #d6ebff) fixed;
+    }
+    header, main, footer { width: min(1120px, 92%); margin: 0 auto }
+    header, nav, .brand, .keys li { display: flex; align-items: center }
+    header { padding: 28px 0; justify-content: space-between; gap: 18px; flex-wrap: wrap }
+    .brand { gap: 12px; font-size: 22px; font-weight: 720; letter-spacing: -.75px }
+    .brand::before { content: ""; width: 38px; height: 38px; background: url(guide/mark.svg) center/contain }
+    nav { padding: 4px; background: var(--glass); border: var(--edge); border-radius: 14px; flex-wrap: wrap }
+    nav a { padding: 7px 13px; font-size: 14px; font-weight: 600; color: var(--ink); border-radius: 10px; text-decoration: none }
+    nav a:hover, nav a:focus-visible { background: white; color: var(--accent) }
+    h1, h2, h3, p, ul, figure { margin: 0 }
+    h1, h2, h3 { line-height: 1.14; letter-spacing: -.035em; text-wrap: balance }
+    h1 { font-size: clamp(36px, 4vw, 56px) }
+    h2 { font-size: clamp(27px, 3vw, 36px) }
+    h3 { font-size: 21px }
+    p, ul, ol, figcaption, footer, details { color: var(--muted) }
+    p + p { margin-top: 12px }
+    strong, b, summary { color: var(--ink) }
+    ol { padding-left: 1.4em }
+    ol li + li { margin-top: 9px }
+    ol li::marker { color: var(--accent); font-weight: 700 }
+    .label { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 10px }
+    .lead, .spread, .cards, .session { display: grid; align-items: center; gap: clamp(20px, 3vw, 38px) }
+    .lead, .spread { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) }
+    .lead { padding: 30px 0 52px }
+    .lead p, section h2 + p { margin-top: 16px }
+    .lead figure { transform: perspective(1300px) rotateY(-4deg); transform-origin: 50% 50% }
+    .session { grid-template-columns: minmax(0, 1.3fr) minmax(250px, .7fr) }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; margin-top: 24px; gap: 20px }
+    article, .note, .answers {
+      border: var(--edge);
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      border-radius: 22px;
+      box-shadow: inset 0 1px 0 #fff, 0 8px 26px #154a7810;
+      padding: clamp(17px, 2.2vw, 28px);
+    }
+    article p { margin: 11px 0 20px }
+    section { border-top: var(--rule); padding: 42px 0; scroll-margin-top: 10px }
+    img { display: block; width: 100%; height: auto; border-radius: 14px; border: var(--edge); box-shadow: 0 5px 16px #2463951a }
+    figure a:hover img, figure a:focus-visible img { outline: 2px solid #1485e9 }
+    figcaption { margin-top: 10px; font-size: 14px }
+    .note { margin-top: 24px; font-size: 15px; padding: 16px 21px }
+    .keys { padding: 0; margin-top: 17px }
+    .keys li { justify-content: space-between; gap: 12px; border-bottom: var(--rule); padding: 13px 0 }
+    kbd, code { font: 600 14px/1.45 Consolas, monospace; color: #155383 }
+    kbd { border: var(--edge); background: #ffffffa8; border-radius: 8px; padding: 5px 9px; white-space: nowrap; box-shadow: 0 2px 3px #14546416 }
+    code { overflow-wrap: anywhere }
+    .answers { margin-top: 24px }
+    details + details { border-top: var(--rule); margin-top: 13px; padding-top: 13px }
+    summary { font-weight: 650; cursor: pointer }
+    details p { padding: 9px 0 1px }
+    footer { border-top: var(--rule); padding: 22px 0 42px; font-size: 14px }
+    @media (max-width: 760px) {
+      .lead, .spread, .cards, .session { grid-template-columns: minmax(0, 1fr) }
+      .lead { padding: 10px 0 28px }
+      .lead figure { transform: none }
+      .session figure { max-width: 380px; justify-self: center }
+      section { padding: 28px 0 }
+      nav a { font-size: 13px; padding: 7px }
+    }
+    @media (max-width: 460px) {
+      header { padding: 18px 0 }
+      nav { display: grid; grid-template-columns: 1fr 1fr; width: 100%; text-align: center }
+    }
+  </style>
+</head>
 <body>
-<header><img width="39" src="guide/mark.svg" alt="">Dot Persona<nav><a href="#start">Запуск</a><a href="#resume">Память</a><a href="#call">Звонок</a><a href="#api">GPT-Live</a></nav></header>
-<main>
-<section id="start" class="intro">
-<div><span class="badge">Dot Persona · 0.13.1</span><h1>Настройте речь<br>и проверьте звук</h1>
-<p>В «Настройках» откройте «Речь подсказок». Выберите скорость, длину пауз и частоту слов-паразитов. В режиме «Спокойно» голос говорит медленнее. Длинный ответ может прозвучать позже, чем появится текст. «Начало ответа» задаёт, как долго Live слушает собеседника.</p>
-<p>Команда <b>Start-DotPersona.cmd --no-book</b> пропускает даже сохранённую книгу. Чтобы подключить её, закройте приложение, запустите без флага, выберите профиль 1С и нажмите «Выбрать RAR» на экране «Разговор».</p>
-<p>Подключите наушники. Выберите Windows и нажмите «Проверить звук без API». Проиграйте S0 из LIVE_TEST.html в браузере. Индикатор Windows должен двигаться. Остановите S0 и нажмите «Проверить наушники». При тишине в других приложениях индикатор Windows должен оставаться на нуле.</p></div>
-<figure><img src="guide/23-windows-home.png" alt="Разговор, источник Windows и локальная книга 1С с номерами страниц"></figure>
-</section>
-<section id="resume">
-<h2>Опишите свою роль</h2>
-<p>Откройте меню профилей. Создайте персону для своей профессии, укажите задачу, роль и историю проектов. Отделяйте факты собственного опыта от справочных материалов. Отметьте резюме флажком.</p>
-<details><summary>Посмотреть выбор профиля</summary><figure><img src="guide/17-role-picker.png" alt="Выбор учебного профиля"></figure></details>
-<p>На вкладке «Подготовка» можно бесплатно разобрать документы. Для исследования документации, интервью и независимой критики выберите «Codex · ChatGPT». Подтвердите использование лимитов. Результат можно прочесть в приложении или экспортировать в Markdown. Не вводите личные данные в публичную тему поиска.</p>
-<details><summary>Материалы для встречи</summary><figure><img src="guide/19-python-prep.png" alt="Индекс Python и ссылки на документацию"></figure></details>
-</section>
-<section id="call">
-<h2>Подключите разговор</h2>
-<p>Заранее согласуйте с участниками захват звука и передачу речи в OpenAI. Проверьте вход в ChatGPT через <a href="https://developers.openai.com/codex/cli/">Codex CLI</a>. Если нужно, выполните <b>codex login</b>. На экране «Разговор» выберите Codex и глубину ответа. Для технических деталей используйте «Подробно». Включённый поиск по книге может передавать короткие выдержки. Он управляется отдельно от памяти персоны.</p>
-<div class="boxes"><div class="box"><strong>Windows</strong><p>«Подключить Windows» захватывает все приложения, включая уведомления. Отключите лишние звуки. Dot Persona исключает свой звук и не открывает микрофон.</p></div><div class="box"><strong>Вкладка</strong><p>Выберите вкладку Chrome или Edge с передачей звука. Микрофон подключается по желанию. Ваша речь не меняет громкость подсказки. Расшифровка микрофона через API оплачивается отдельно.</p></div><div class="box"><strong>Наушники</strong><p>F9 отключает подсказку на 3,8 секунды. Ctrl+F9 переключает голос. Обе команды оставляют прослушивание включённым.</p></div></div>
-<div class="warning"><b>Ctrl+F7</b> выключает захват Windows и закрывает голосовой сеанс. <b>Ctrl+F8</b> возвращает захват и открывает новый сеанс. Дождитесь статуса «Слушаю». В режиме вкладки пауза сохраняет соединение. Для завершения встречи нажмите «Стоп».</div>
-<figure><img src="guide/21-live-simulation.png" alt="Вопрос о регистрах и расшифрованный ответ"><figcaption>Тестовое подключение к Codex Live. Вопрос, профиль и две страницы для поиска созданы для прогона.</figcaption></figure>
-<details><summary>Посмотреть окно поверх звонка</summary><p>В оверлее можно раскрыть справку, проверить услышанные слова, изменить размер текста и прозрачность кнопкой «Аа» или оставить только ответ.</p><figure style="max-width:448px;margin:auto"><img src="guide/22-overlay.png" alt="Оверлей с разбором механизма вытеснения"></figure></details>
-</section>
-<section id="api">
-<h2>Доступ и стоимость</h2>
-<p>Режим Codex использует лимиты аккаунта ChatGPT. Голос реализован через экспериментальный интерфейс Codex. Поддержка зависит от сборки CLI и учётной записи. Автоматического перехода на прямой API нет. Прямой API, Astra и расшифровка вашего микрофона используют отдельный API-баланс. Проверьте <a href="https://developers.openai.com/api/docs/pricing">тарифы OpenAI</a> перед началом звонка. Таймер ограничивает время сеанса. Дополнительные запросы и инструменты оплачиваются отдельно.</p>
-<p>Ключ хранится в памяти процесса до закрытия приложения. Аудио на диск не записывается. Профили и явно сохранённые тексты защищены средствами Windows. Экспортированные Markdown-файлы доступны в открытом виде.</p>
-</section>
-</main><footer>Dot Persona · Windows x64 · 0.13.1 · Прототип для согласованных разговоров и репетиций</footer>
-</body></html>
+  <header>
+    <div class="brand">Dot Persona</div>
+    <nav aria-label="Руководство">
+      <a href="#profile">Персона</a>
+      <a href="#call">Подключение</a>
+      <a href="#overlay">Оверлей</a>
+      <a href="#settings">Настройки</a>
+    </nav>
+  </header>
+  <main>
+    <div class="lead">
+      <div>
+        <div class="label">Руководство для Windows</div>
+        <h1>Первый разговор</h1>
+        <p>Подключите наушники, выберите учебную персону и откройте <b>Разговор → Проверка</b>. Включите короткую реплику из <code>LIVE_TEST.html</code>. Индикатор покажет, что слышит приложение.</p>
+        <p>В режиме проверки модель не подключается. Книга и ключ API для этого не нужны.</p>
+      </div>
+      <figure><a href="guide/call.png"><img alt="Разговор с выбором Codex и звука Windows" src="guide/call.png"></a></figure>
+    </div>
+    <section id="profile">
+      <div class="label">01 · До встречи</div>
+      <h2>Дайте помощнику контекст</h2>
+      <div class="cards">
+        <article>
+          <h3>Персона</h3>
+          <p>Запишите роль, цель встречи и реальные проекты. Для каждого проекта полезны задача, ваше решение и результат. В материалах выберите 1С, Python или свой профиль. Сохраните изменения.</p>
+          <figure><a href="guide/profile.png"><img src="guide/profile.png" alt="Редактор учебного профиля 1С"></a></figure>
+        </article>
+        <article>
+          <h3>Подготовка</h3>
+          <p>Выберите источник и нажмите «Подготовить». Локальный режим соберёт индекс фактов. Для пробного интервью и разбора ответов выберите Codex или Astra. Просмотрите результат до звонка.</p>
+          <figure><a href="guide/preparation.png"><img src="guide/preparation.png" alt="Подготовленные материалы для Python"></a></figure>
+        </article>
+      </div>
+      <p class="note">Опыт персоны, банк вопросов и книга включаются отдельно. Справки помогают уточнить детали. Если условия задачи изменились, оцените предложенное решение заново.</p>
+    </section>
+    <section id="call" class="spread">
+      <div>
+        <div class="label">02 · Подключение</div>
+        <h2>Выберите источник звука</h2>
+        <p><b>Windows</b> передаёт системный звук, включая уведомления. Приложение исключает собственные подсказки и не открывает микрофон. Закройте всё лишнее.</p>
+        <p><b>Вкладка</b> ограничивает захват одной вкладкой Chrome или Edge. В окне выбора отметьте передачу звука. Микрофон можно добавить отдельно.</p>
+        <p>Когда участники заранее согласовали захват речи и обработку данных, выберите режим ответа, подтвердите условия и дождитесь «Слушаю».</p>
+      </div>
+      <figure>
+        <a href="guide/consent.png"><img src="guide/consent.png" alt="Подтверждения и настройки перед передачей звука"></a>
+        <figcaption>Codex использует доступ аккаунта ChatGPT. Прямой API и расшифровка микрофона требуют отдельного API-ключа.</figcaption>
+      </figure>
+    </section>
+    <section id="overlay" class="session">
+      <div>
+        <div class="label">03 · Во время разговора</div>
+        <h2>Оверлей и быстрые действия</h2>
+        <p>Перетаскивайте окно за верхнюю полосу. Индикаторы показывают вход и подсказку. Нажмите «Аа», чтобы изменить видимость и кегль. Подсказку можно прочитать, даже если голос выключен.</p>
+        <ul class="keys">
+          <li>Остановить прослушивание <kbd>Ctrl + F7</kbd></li>
+          <li>Возобновить прослушивание <kbd>Ctrl + F8</kbd></li>
+          <li>Приглушить подсказку на 3,8 секунды <kbd>F9</kbd></li>
+          <li>Выключить или вернуть голос <kbd>Ctrl + F9</kbd></li>
+        </ul>
+        <p class="note">При паузе в режиме Windows голосовой сеанс закрывается. При возобновлении откроется новый. Текст останется виден. Для завершения нажмите «Стоп». Закрытие оверлея лишь скрывает окно.</p>
+      </div>
+      <figure>
+        <a href="guide/overlay.png"><img src="guide/overlay.png" alt="Оверлей с вопросом и подсказкой по регистрам 1С"></a>
+        <figcaption>Учебная реплика и пример ответа</figcaption>
+      </figure>
+    </section>
+    <section id="settings">
+      <div class="label">04 · Под себя</div>
+      <h2>Настройте голос и стекло</h2>
+      <div class="cards">
+        <article>
+          <h3>Речь и вывод</h3>
+          <p>Выберите наушники и громкость. Темп, паузы и разговорные связки применятся со следующего разговора. Начните со спокойного темпа и заметных пауз.</p>
+          <figure><a href="guide/settings.png"><img src="guide/settings.png" alt="Громкость, темп, паузы и вход в Codex"></a></figure>
+        </article>
+        <article>
+          <h3>Прозрачность</h3>
+          <p>Откройте «Настройки → Оформление». Чем выше первый ползунок, тем прозрачнее панели. Второй меняет видимость оверлея целиком. Проверьте читаемость на фоне вашей встречи.</p>
+          <figure><a href="guide/appearance.png"><img src="guide/appearance.png" alt="Предпросмотр стекла, видимость и размер текста"></a></figure>
+        </article>
+      </div>
+      <div class="answers">
+        <details>
+          <summary>Индикатор двигается, а голос не слышен</summary>
+          <p>В режиме «Проверка» ответов нет. Для голосового сеанса проверьте режим Codex или API, устройство вывода, громкость и значок динамика. После отключения наушников выберите новое устройство и верните голос вручную.</p>
+        </details>
+        <details>
+          <summary>Не получается подключить Codex</summary>
+          <p>Выполните <code>codex login status</code>. Если нужно, войдите через <code>codex login</code>. В настройках нажмите «Проверить вход». Если аккаунт не принимает выбранную голосовую модель, попробуйте вариант по умолчанию в Codex.</p>
+        </details>
+        <details>
+          <summary>Системный звук недоступен</summary>
+          <p>Проверьте устройство вывода Windows. Если удалённый рабочий стол или драйвер не предоставляет системный звук, переключитесь на «Вкладка». Выберите вкладку с голосом собеседника и разрешите передачу её звука.</p>
+        </details>
+        <details>
+          <summary>Где остаются записи встречи</summary>
+          <p>Обычный разговор не сохраняет аудиофайл. Текст добавляется в историю только по вашей команде. Нажимайте «Стоп», когда передача звука больше не нужна. Файлы, экспортированные вручную, остаются в выбранной вами папке.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>Dot Persona · Windows x64 · Все изображения учебные. Нажмите на снимок, чтобы открыть его в полном размере.</footer>
+</body>
+</html>

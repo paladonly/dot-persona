@@ -1,0 +1,348 @@
+.pip {
+  background:
+    radial-gradient(ellipse at top left, #1a79bd4a, transparent 65%),
+    linear-gradient(151deg, #102b46e6, #071726e8 72%);
+  --text: #f4f4fd;
+  --muted: #a9b0c5;
+  --line: #ffffff1a;
+  --hover: #ffffff13;
+  color: var(--text);
+  color-scheme: dark;
+}
+.pip ::-webkit-scrollbar-thumb {
+  background: #ffffff20;
+}
+.overlay {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px solid #ffffff26;
+  overflow: hidden;
+}
+.overlay header,
+.overlay footer {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 8px 11px;
+}
+.overlay header {
+  height: 47px;
+  background: #ffffff06;
+  -webkit-app-region: drag;
+  border-bottom: 1px solid var(--line);
+}
+.overlay header b {
+  font-size: 13px;
+  white-space: nowrap;
+  letter-spacing: -0.24px;
+}
+.overlay header time {
+  margin-left: auto;
+  font-size: 11px;
+}
+.overlay button {
+  height: 29px;
+  min-width: 29px;
+  flex: none;
+  border-radius: 8px;
+}
+.overlay button svg {
+  height: 16px;
+  width: 16px;
+}
+.overlay .pipstat {
+  font-size: 10px;
+  font-weight: 620;
+  color: #b9c3e2;
+  border-radius: 14px;
+  background: #ffffff10;
+  padding: 3px 9px;
+  margin-left: 4px;
+}
+.overlay .pipstat.listening {
+  color: #85e7bf;
+  background: #0b4a46aa;
+}
+.overlay .compact {
+  display: grid;
+  grid-template-columns: 1.1fr 0.8fr 1.1fr;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 14px;
+  gap: 13px;
+}
+.compact .bar {
+  --divisions: 13;
+  --space: 2px;
+  --track: #ffffff24;
+  margin-top: 4px;
+  height: 5px;
+}
+.compact .channel {
+  gap: 6px;
+  font-size: 11px;
+  color: #cdd3e6;
+}
+.compact .channel > svg {
+  margin: 0;
+}
+.overlay .lines {
+  padding: 14px;
+}
+.overlay .line-list {
+  gap: 14px;
+}
+.overlay .author {
+  color: #a7cef4;
+  font-size: 11px;
+  gap: 6px;
+}
+.overlay .author time {
+  color: #8d95af;
+  font-size: 10px;
+}
+.overlay .what {
+  color: #e0e5f4;
+  font-size: var(--chat);
+  line-height: 1.52;
+}
+.overlay .me .author {
+  color: #77dbc8;
+}
+.overlay .me .what {
+  color: #c3d8d9;
+}
+.overlay .assistant {
+  backdrop-filter: blur(14px);
+  background: linear-gradient(135deg, #1689eb45, #10477b91);
+  padding: 13px 15px;
+  border: 1px solid #7ecaff55;
+  box-shadow: 0 3px 16px #0f102524;
+}
+.overlay .assistant .author,
+.overlay summary {
+  color: #90d6ff;
+}
+.overlay .assistant .what {
+  color: #fff;
+  font-size: calc(var(--chat) + 1px);
+  font-weight: 510;
+}
+.overlay .unfold p,
+.overlay .source,
+.overlay code {
+  color: #d8d7f0;
+}
+.overlay .source {
+  background: #102540;
+}
+.overlay .quiet {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  color: #b6bdd5;
+  padding: 16px;
+  text-align: center;
+  min-height: 0;
+  overflow: hidden;
+}
+.overlay .opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 9px 16px;
+  background: #143251;
+}
+.overlay .range b {
+  color: #8fd2ff;
+}
+.overlay footer {
+  border-top: 1px solid var(--line);
+  padding: 7px 12px;
+  gap: 9px;
+}
+.overlay .danger {
+  background: #8d3144b8;
+  color: #ffddde;
+  padding: 0 13px;
+  font-size: 12px;
+}
+.overlay .danger:not(:disabled):hover {
+  background: #883347;
+}
+.overlay .tinted {
+  color: #82caff;
+  background: #ffffff13;
+}
+.overlay .alert {
+  padding: 5px 10px;
+  background: #652d30;
+  color: #ffd9df;
+  border-radius: 0;
+  font-size: 11px;
+}
+.overlay.small .what {
+  font-size: var(--chat);
+}
+.overlay.small .lines {
+  padding: 9px 13px;
+  gap: 8px;
+}
+.overlay.small .assistant {
+  padding: 8px 11px;
+}
+.meters.compact.system {
+  grid-template-columns: 1fr 1fr;
+}
+.overlay .channelnote .reading-button {
+  background: none;
+  color: #94ceff;
+  display: block;
+  padding: 0 2px;
+  max-width: 70%;
+  height: auto;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  -webkit-app-region: no-drag;
+}
+.overlay .reading-note {
+  flex: none;
+  padding: 9px 16px;
+  max-height: 34vh;
+  overflow: auto;
+  background: #112f4f;
+  color: #dde6f9;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  font-size: max(12px, calc(var(--chat) - 2px));
+}
+.overlay .reading-note b {
+  font-size: 0.9em;
+  color: #91d1ff;
+}
+.overlay .reading-note p {
+  font-size: inherit;
+  color: inherit;
+  margin: 5px 0;
+}
+.overlay .reading-note {
+  max-height: min(28vh, calc(100% - 225px));
+}
+.overlay.small .reading-note {
+  max-height: 28vh;
+}
+.overlay .channelnote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  padding: 2px 14px;
+  color: #aab1c9;
+  font-size: 11px;
+  background: #ffffff06;
+}
+.overlay .material {
+  color: #9bdaff;
+}
+.overlay .speaking {
+  color: #85e7bf;
+}
+.overlay .alert {
+  max-height: 48px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.overlay .opts {
+  flex-shrink: 0;
+}
+@media (max-height: 350px) {
+  .overlay header {
+    height: 39px;
+  }
+  .overlay .compact {
+    padding-block: 6px;
+  }
+  .overlay footer {
+    padding-block: 5px;
+  }
+  .overlay .channelnote {
+    min-height: 20px;
+  }
+  .overlay .lines {
+    padding: 7px;
+    gap: 6px;
+  }
+  .overlay .assistant {
+    padding: 6px 9px;
+  }
+  .overlay .opts {
+    padding: 5px 12px;
+  }
+}
+@media (max-width: 370px) {
+  .overlay footer {
+    gap: 5px;
+  }
+  .overlay .danger {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 415px) {
+  .overlay header > b {
+    display: none;
+  }
+  .overlay header {
+    gap: 4px;
+  }
+  .overlay .compact {
+    gap: 7px;
+    padding: 9px;
+  }
+  .compact .channel {
+    font-size: 10px;
+    gap: 3px;
+  }
+}
+.overlay .latest {
+  border-color: #5da8e185;
+  background: #16426e;
+  color: #f5f4ff;
+}
+.overlay .latest:not(:disabled):hover {
+  background: #184f82;
+}
+.overlay .pipstat.paused {
+  background: #42352a;
+  color: #ffda8b;
+}
+.overlay .pipstat i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+.overlay .channelnote {
+  flex: none;
+}
+.overlay .channel {
+  min-width: 0;
+}
+.overlay.small .line-list {
+  gap: 9px;
+}
+.overlay .quiet {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.pip .tooltip {
+  background: #eff2fc;
+  color: #141928;
+}

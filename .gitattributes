@@ -4,4 +4,4 @@
 *.woff2 binary
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
-handoff/LIVE_TEST.html -diff -text
+voice_tests/fixtures.json.gz binary

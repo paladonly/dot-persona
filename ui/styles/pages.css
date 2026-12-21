@@ -1,0 +1,308 @@
+.hero {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  color: var(--accent);
+  background: var(--soft);
+  margin-bottom: 5px;
+}
+.twocol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.bottomline {
+  padding: 0 10px 12px;
+}
+.file {
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.filelink {
+  flex: 1;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 7px;
+  font-size: 13px;
+}
+.file .check {
+  margin-left: 16px;
+}
+.file > span {
+  white-space: nowrap;
+}
+.preview,
+.markdown {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.preview {
+  max-height: 53vh;
+  white-space: pre-wrap;
+  overflow: auto;
+  line-height: 1.7;
+  font-size: 13px;
+}
+.preprow {
+  align-items: end;
+  gap: 14px;
+}
+.preprow label {
+  flex: 1;
+}
+progress {
+  width: 100%;
+  height: 8px;
+  margin-top: 8px;
+  appearance: none;
+}
+progress::-webkit-progress-bar {
+  background: var(--active);
+  border-radius: 8px;
+  overflow: hidden;
+}
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 8px;
+}
+.papers,
+.history {
+  display: grid;
+  grid-template-columns: clamp(195px, 22vw, 295px) minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+}
+.papers {
+  height: max(355px, calc(100vh - 425px));
+  flex: none;
+}
+.paperlist,
+.historylist {
+  gap: 4px;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  padding: 17px 13px;
+}
+.paperlist h3 {
+  margin: 5px 10px 0;
+}
+.paperlist small {
+  margin: 0 10px 10px;
+}
+.paperlist button,
+.historylist button,
+.profiles button {
+  padding: 11px 10px;
+  font-size: 12.5px;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.paperlist button svg {
+  width: 16px;
+  height: 16px;
+}
+.paperlist small:last-child {
+  margin-top: 14px;
+}
+.paper {
+  overflow: auto;
+  padding: 3px 26px 26px;
+}
+.markdown p {
+  font-size: 13.5px;
+  color: #424d61;
+  line-height: 1.68;
+  margin-top: 10px;
+  white-space: pre-line;
+}
+.markdown h3 {
+  margin: 18px 0 8px;
+  color: #233d60;
+}
+.markdown h3:first-child {
+  font-size: 18px;
+}
+.inlineLink {
+  display: inline;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.history {
+  flex: 1;
+  min-height: 0;
+}
+.historylist button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+.historylist span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.historybody > .split {
+  margin: 0 22px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.historybody .lines {
+  padding-top: 14px;
+}
+.specs {
+  display: grid;
+  gap: 13px;
+  font-size: 13px;
+}
+.specs span {
+  color: var(--muted);
+}
+.specs b {
+  font-size: 12px;
+  text-align: right;
+}
+.profiles {
+  display: grid;
+  gap: 5px;
+  max-height: 52vh;
+  overflow: auto;
+}
+.profiles > button {
+  gap: 12px;
+}
+.sampleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sampleRow button.secondary {
+  padding: 7px 13px;
+  font-size: 12px;
+}
+.demo-list {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.panel progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.policy {
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #ffffff60;
+  line-height: 1.55;
+}
+.policy summary {
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.policy p {
+  white-space: pre-line;
+  margin: 12px 0;
+}
+.speech-sample {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+.speech-sample b {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--accent);
+}
+.speech-sample p {
+  font-size: 13px;
+  color: #163556;
+  line-height: 1.55;
+  margin-top: 5px;
+}
+
+.settings-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--sheet);
+  border: var(--edge);
+  box-shadow: var(--shadow);
+  backdrop-filter: var(--frost);
+}
+.settings-shortcuts button {
+  padding: 9px 11px;
+  font-size: 13px;
+  gap: 7px;
+  font-weight: 580;
+}
+.settings-shortcuts button svg {
+  color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.settings-shortcuts button:hover {
+  background: #fff9;
+  box-shadow: 0 1px 5px #0e528e10;
+}
+.panel[id^="settings-"]:focus {
+  outline: 2px solid #1485e98a;
+  outline-offset: -2px;
+}
+.appearance-preview {
+  background:
+    radial-gradient(ellipse at 2% 20%, #5fbcff, transparent 70%),
+    radial-gradient(ellipse at 89% 103%, #167ee6, transparent 75%),
+    linear-gradient(117deg, #c0e5ff 42%, #f6fdff 43%, #aee8ff 54%);
+  border: var(--edge);
+  padding: 17px;
+  border-radius: 15px;
+}
+.appearance-preview > div {
+  padding: 14px 16px;
+  display: grid;
+  gap: 7px;
+  background: linear-gradient(152deg, #123f67, #071726);
+  box-shadow:
+    0 5px 16px #1045702b,
+    inset 0 1px 0 #ffffff38;
+  border-radius: 12px;
+}
+.appearance-preview span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #baddff;
+  font-weight: 650;
+  font-size: 12px;
+}
+.appearance-preview span svg {
+  width: 16px;
+  height: 16px;
+}
+.appearance-preview strong {
+  color: white;
+  line-height: 1.45;
+  font-weight: 600;
+}
+@container (max-width: 760px) {
+  .settings-shortcuts button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .settings-shortcuts button svg {
+    display: none;
+  }
+}

@@ -1,0 +1,221 @@
+@media (max-width: 1120px) {
+  .nav {
+    padding: 0 12px 21px;
+    gap: 22px;
+  }
+  .page {
+    padding: 38px 21px 21px;
+  }
+  .callgrid {
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 276px;
+  }
+  .rail > .panel {
+    padding: 16px;
+    gap: 13px;
+  }
+  .twocol {
+    gap: 13px;
+  }
+  .panel.stack {
+    padding: 17px;
+    gap: 14px;
+  }
+  .pagehead {
+    margin-bottom: 18px;
+  }
+  .chathead {
+    padding: 0 14px;
+    font-size: 11px;
+  }
+  .chip {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  .idle p {
+    font-size: 13px;
+  }
+  .idle h2 {
+    font-size: 20px;
+  }
+  .toolbar {
+    padding: 9px;
+    gap: 2px;
+  }
+  .action {
+    font-size: 11.5px;
+    padding: 6px 5px;
+    gap: 4px;
+  }
+  .specs {
+    font-size: 12.5px;
+  }
+  .idle {
+    gap: 10px;
+  }
+  .field,
+  .field textarea,
+  .field input,
+  select {
+    font-size: 12.5px;
+  }
+  .paperlist {
+    padding: 10px 7px;
+  }
+  .paper {
+    padding: 5px 18px 21px;
+  }
+}
+@media (max-height: 810px) {
+  .page {
+    padding-top: 37px;
+    padding-bottom: 19px;
+  }
+  .pagehead {
+    margin-bottom: 16px;
+    min-height: 55px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  .rail > .panel {
+    gap: 12px;
+    padding: 16px;
+  }
+  .rail {
+    gap: 12px;
+  }
+  .rail .meters {
+    gap: 10px;
+  }
+  .rail .memory p {
+    display: none;
+  }
+  .idle {
+    padding: 20px;
+    gap: 11px;
+  }
+  .wave {
+    margin-bottom: 0;
+  }
+}
+@media (max-height: 710px) {
+  .page {
+    padding-top: 36px;
+    padding-bottom: 12px;
+  }
+  .pagehead {
+    min-height: 43px;
+    margin-bottom: 12px;
+  }
+  .pagehead h1 {
+    font-size: 24px;
+  }
+  .pagehead p {
+    font-size: 12px;
+    margin-top: 1px;
+  }
+  .chathead {
+    height: 49px;
+  }
+  .rail > .panel {
+    gap: 10px;
+    padding: 13px 16px;
+  }
+  .rail {
+    gap: 10px;
+  }
+  .rail .memory .toggle {
+    font-size: 12px;
+  }
+  .rail .switcher {
+    height: 39px;
+  }
+  .rail .primary {
+    height: 36px;
+  }
+  .rail .meters {
+    gap: 8px;
+  }
+  .rail .bar {
+    margin-top: 3px;
+    height: 4px;
+  }
+  .range {
+    gap: 4px;
+  }
+  .wave {
+    max-height: 68px;
+  }
+  .nav {
+    gap: 16px;
+  }
+  .process {
+    padding-top: 13px;
+  }
+  .idle {
+    padding: 13px 18px;
+    gap: 9px;
+  }
+}
+@media (max-height: 710px) {
+  .brand {
+    min-height: 68px;
+  }
+  .call .idle {
+    padding: 8px 18px 15px;
+    gap: 10px;
+  }
+  .signal {
+    height: 95px;
+  }
+  .wave {
+    max-height: 120px;
+  }
+  .launch {
+    margin: 3px 0;
+    gap: 7px;
+  }
+  .launch button {
+    height: 37px;
+    font-size: 12px;
+    padding: 0 11px;
+  }
+}
+@media (max-width: 1110px) {
+  .call .idle {
+    padding-inline: 13px;
+  }
+  .launch button {
+    font-size: 12.5px;
+    padding-inline: 12px;
+  }
+  .profile {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 990px) {
+  .launch {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .privacy {
+    max-width: 145px;
+  }
+  .signal {
+    max-height: 135px;
+  }
+  .chathead {
+    height: 51px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root *,
+  #root *:before,
+  #root *:after,
+  .tooltip {
+    transition: none;
+    animation: none;
+    scroll-behavior: auto;
+  }
+}

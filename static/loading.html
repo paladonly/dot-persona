@@ -1,5 +1,17 @@
-<!doctype html><html lang="ru"><head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
-<title>Dot Persona</title><style>
-html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#f9fafc;color:#242939;text-align:center;font:14px 'Segoe UI',sans-serif;user-select:none;-webkit-app-region:drag}h1{font-size:23px;margin:12px 0 7px;letter-spacing:-.7px}span{color:#657086}img{animation:pulse 1.4s infinite alternate}@keyframes pulse{from{transform:translateY(-3px);opacity:.78}to{transform:translateY(3px);opacity:1}}
-</style></head><body><main><img src="mark.svg" height="62" width="62" alt=""><h1>Dot Persona</h1><span>Запускаю локальную службу…</span></main></body></html>
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'">
+    <link rel="stylesheet" href="capture.css">
+    <title>Dot Persona</title>
+  </head>
+  <body class="loading">
+    <main>
+      <img src="mark.svg" height="66" width="66" alt="">
+      <h1>Dot Persona</h1>
+      <p>Подключаю звук и материалы…</p>
+      <progress aria-label="Запуск"></progress>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,205 @@
+.titlebar {
+  position: fixed;
+  inset: 0 0 auto var(--nav-width);
+  height: 36px;
+  -webkit-app-region: drag;
+  z-index: 2;
+}
+.shell {
+  height: 100%;
+  display: grid;
+  grid-template-columns: var(--nav-width) minmax(0, 1fr);
+}
+.app {
+  background:
+    radial-gradient(
+      ellipse 75vw 61vw at -4% 132%,
+      transparent 66%,
+      #f6fdff88 68%,
+      #72bdfc22 69%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 60vw 56vw at 103% -15%,
+      transparent 63%,
+      #ffffff66 64%,
+      #8bc2ef17 65%,
+      transparent 77%
+    ),
+    linear-gradient(117deg, #fcfeff63, #ffffff00 65%),
+    radial-gradient(ellipse 52% 55% at 15% 11%, #a3d8ffba, transparent),
+    radial-gradient(ellipse 60% 70% at 94% 19%, #c7f5ffb1, transparent),
+    radial-gradient(ellipse 43% 59% at 34% 98%, #8bd3ffd4, transparent),
+    radial-gradient(ellipse 44% 60% at 82% 86%, #b1d5ffb0, transparent),
+    rgb(229 242 255 / calc(1 - 0.39 * var(--glass)));
+}
+.nav {
+  background:
+    linear-gradient(145deg, #fff3, transparent 80%),
+    rgb(250 253 255 / calc(1 - 0.78 * var(--glass)));
+  backdrop-filter: var(--frost);
+  border-right: var(--edge);
+  box-shadow: 5px 0 35px #1265a608;
+  padding: 0 16px 21px;
+  gap: 22px;
+}
+.brand {
+  font-size: 21px;
+  letter-spacing: -0.7px;
+  font-weight: 690;
+  gap: 11px;
+  min-height: 91px;
+  justify-content: flex-start;
+  padding: 12px 10px 0;
+  margin: 0 -1px -13px;
+  -webkit-app-region: drag;
+}
+.profile {
+  height: 64px;
+  text-align: left;
+  background: var(--sheet);
+  border: var(--edge);
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+  padding: 9px 10px;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.profile:disabled {
+  opacity: 1;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 34px;
+  width: 34px;
+  background: #d9edff;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.profile .avatar {
+  background: linear-gradient(142deg, #d9efff, #acd8ff);
+  color: #034683;
+}
+.profile b,
+.profiles b {
+  font-size: 13px;
+}
+.profile span,
+.profiles span {
+  font-size: 11.5px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-weight: 525;
+}
+.profile > svg {
+  color: #425c77;
+  width: 15px;
+}
+.nav nav {
+  flex: 1;
+  gap: 5px;
+}
+.navitem {
+  height: 46px;
+  padding: 0 14px;
+  gap: 13px;
+  justify-content: flex-start;
+  color: #425c77;
+  font-size: 14px;
+  font-weight: 530;
+  border-radius: 10px;
+}
+.navitem svg {
+  width: 19px;
+  height: 19px;
+}
+.navitem:last-child {
+  margin-top: auto;
+}
+.navitem:not(:disabled):hover {
+  background: #ffffff61;
+  color: #004e9c;
+}
+.navitem.current,
+.navitem.current:not(:disabled):hover {
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(155deg, #188cf7, #006cdb);
+  box-shadow:
+    inset 0 1px 0 #ffffff52,
+    0 4px 12px #0769bd2c;
+}
+.navitem.help {
+  margin-top: -17px;
+  font-size: 13px;
+  letter-spacing: -0.12px;
+  padding: 0 12px;
+}
+@media (max-height: 710px) {
+  .navitem.help {
+    margin-top: -13px;
+  }
+}
+.navitem .dot,
+.navitem .spin {
+  margin-left: auto;
+}
+.process {
+  border-top: 1px solid var(--line);
+  padding: 20px 6px 0;
+  font-size: 12px;
+  font-weight: 660;
+}
+.process span,
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.process small {
+  display: block;
+  font-size: 11.5px;
+  margin: 5px 0 0 15px;
+}
+.workspace {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  container-type: inline-size;
+}
+.page {
+  height: 100%;
+  padding: clamp(21px, 2.7vw, 39px);
+  padding-top: 39px;
+}
+.pagehead {
+  margin-bottom: 22px;
+  min-height: 58px;
+  flex: none;
+}
+.pagehead > div:first-child {
+  min-width: 0;
+}
+.pagehead p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.panel {
+  padding: 21px;
+  background: var(--sheet);
+  backdrop-filter: var(--frost);
+  border-radius: var(--radius);
+  border: var(--edge);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.panel h2 + p {
+  margin-top: 5px;
+}
+.pagehead h1 {
+  letter-spacing: -1.1px;
+}

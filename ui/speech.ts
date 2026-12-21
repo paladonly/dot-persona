@@ -1,167 +1,221 @@
-// Mono, 48 kHz. Only the assistant's downstream track enters this processor.
-// Time stretching with waveform-similarity overlap/add (WSOLA) keeps pitch.
-// All large arrays are allocated once, outside the real-time render callback.
-const SECOND=48000, HOP=960, OVERLAP=576, SEEK=432
-const GUARD=HOP+OVERLAP+SEEK+128, SIZE=1<<19, MASK=SIZE-1
-const ramp=Float32Array.from({length:OVERLAP},(_,i)=>(1-Math.cos(i*Math.PI/(OVERLAP-1)))/2)
-export type SpeechSettings={pace?:string;sentencePause?:string}
+const SAMPLE_RATE = 48000,
+  HOP_SIZE = 960,
+  OVERLAP_SIZE = 576,
+  SEARCH_RADIUS = 432;
+const LOOKAHEAD = HOP_SIZE + OVERLAP_SIZE + SEARCH_RADIUS + 128,
+  BUFFER_SIZE = 1 << 19,
+  BUFFER_MASK = BUFFER_SIZE - 1;
+const ramp = Float32Array.from(
+  { length: OVERLAP_SIZE },
+  (_, index) => (1 - Math.cos((index * Math.PI) / (OVERLAP_SIZE - 1))) / 2,
+);
+export type SpeechSettings = { pace?: string; sentencePause?: string };
 
 export class SpeechPacer {
- private ring=new Float32Array(SIZE)
- private block=new Float32Array(HOP)
- private tail=new Float32Array(OVERLAP)
- private rate:number
- private pause:number
- private write=0
- private read=0
- private at=HOP
- private tailEnergy=0
- private silence=0
- private talked=0
- private gapDone=false
- private hold=0
- private marks:number[]=[]
- private initialized=false
+  private samples = new Float32Array(BUFFER_SIZE);
+  private block = new Float32Array(HOP_SIZE);
+  private tail = new Float32Array(OVERLAP_SIZE);
+  private speechRate: number;
+  private pauseSeconds: number;
+  private writePosition = 0;
+  private readPosition = 0;
+  private blockIndex = HOP_SIZE;
+  private tailEnergy = 0;
+  private quietSamples = 0;
+  private speechSamples = 0;
+  private pauseApplied = false;
+  private pauseSamples = 0;
+  private sentenceEndings: number[] = [];
+  private initialized = false;
 
- constructor(settings:SpeechSettings){
-   this.rate=settings.pace==='slow' ? .83 : 1
-   this.pause=settings.sentencePause==='long' ? .90 : settings.sentencePause==='short' ? 0 : .59
- }
+  constructor(settings: SpeechSettings) {
+    this.speechRate = settings.pace === 'slow' ? 0.83 : 1;
+    this.pauseSeconds =
+      settings.sentencePause === 'long' ? 0.9 : settings.sentencePause === 'short' ? 0 : 0.59;
+  }
 
- reset(){
-   this.read=this.write=0
-   this.at=HOP
-   this.silence=this.hold=this.talked=this.tailEnergy=0
-   this.gapDone=this.initialized=false
-   this.marks.length=0
-   this.tail.fill(0)
- }
+  reset() {
+    this.readPosition = this.writePosition = 0;
+    this.blockIndex = HOP_SIZE;
+    this.quietSamples = this.pauseSamples = this.speechSamples = this.tailEnergy = 0;
+    this.pauseApplied = this.initialized = false;
+    this.sentenceEndings.length = 0;
+    this.tail.fill(0);
+  }
 
- // Captions can precede speech by several hundred ms. A punctuation event
- // authorizes a pause near a quiet interval, never at the event itself.
- sentence(){
-   if(!this.pause)return
-   if(this.marks.length&&this.write-this.marks[this.marks.length-1]<.35*SECOND)return
-   if(this.marks.length>=16)this.marks.shift()
-   this.marks.push(this.write)
- }
+  sentence() {
+    if (!this.pauseSeconds) return;
+    const previous = this.sentenceEndings.at(-1);
+    if (previous !== undefined && this.writePosition - previous < 0.35 * SAMPLE_RATE) return;
+    if (this.sentenceEndings.length >= 16) this.sentenceEndings.shift();
+    this.sentenceEndings.push(this.writePosition);
+  }
 
- get buffered(){return Math.max(0,this.write-this.read-GUARD)/SECOND}
+  get buffered() {
+    return Math.max(0, this.writePosition - this.readPosition - LOOKAHEAD) / SAMPLE_RATE;
+  }
 
- private quiet(pos:number){
-   let energy=0
-   for(let j=0;j<HOP;j+=4){
-     const x=this.ring[(pos+j)&MASK]
-     energy+=x*x
-   }
-   return energy<(HOP/4)*.0042*.0042
- }
+  private isQuiet(position: number) {
+    let energy = 0;
+    for (let index = 0; index < HOP_SIZE; index += 4) {
+      const sample = this.samples[(position + index) & BUFFER_MASK] ?? 0;
+      energy += sample * sample;
+    }
+    return energy < (HOP_SIZE / 4) * 0.0042 * 0.0042;
+  }
 
- private score(pos:number,offset:number){
-   let sum=0,power=0
-   for(let j=0;j<OVERLAP;j+=4){
-     const y=this.ring[(pos+j)&MASK]
-     sum+=y*this.tail[j]
-     power+=y*y
-   }
-   // Limit drift in unvoiced speech. The denominator also discourages
-   // pairing a loud transient with a soft consonant.
-   return (2*sum)/(power+this.tailEnergy+1e-10)-.055*(offset/SEEK)**2
- }
+  private score(position: number, offset: number) {
+    let correlation = 0,
+      energy = 0;
+    for (let index = 0; index < OVERLAP_SIZE; index += 4) {
+      const sample = this.samples[(position + index) & BUFFER_MASK] ?? 0;
+      correlation += sample * (this.tail[index] ?? 0);
+      energy += sample * sample;
+    }
 
- private align(pos:number){
-   if(!this.initialized||this.rate===1||this.tailEnergy<.00012)return pos
-   let best=0,quality=-2
-   for(let d=-SEEK;d<=SEEK;d+=6){
-     const score=this.score(pos+d,d)
-     if(score>quality){quality=score;best=d}
-   }
-   const coarse=best
-   for(let d=Math.max(-SEEK,coarse-5);d<=Math.min(SEEK,coarse+5);d++){
-     const score=this.score(pos+d,d)
-     if(score>quality){quality=score;best=d}
-   }
-   return pos+best
- }
+    return (
+      (2 * correlation) / (energy + this.tailEnergy + 1e-10) - 0.055 * (offset / SEARCH_RADIUS) ** 2
+    );
+  }
 
- private stretchBreak(){
-   if(!this.pause||this.gapDone||this.talked<.55*SECOND||this.buffered>6.5)return
-   const gapStart=this.read-this.silence+HOP
-   while(this.marks.length&&gapStart-this.marks[0]>1.45*SECOND)this.marks.shift()
-   const marked=this.marks.length>0&&gapStart-this.marks[0]>=-.08*SECOND
-   const threshold=marked ? .12 : .29
-   if(this.silence<threshold*SECOND)return
-   // Look only through quiet samples that have actually arrived. Do not cut
-   // into the next voiced syllable, stretch consonants, or add time up front.
-   let future=this.read+HOP
-   while(future+HOP<=this.write&&future-this.read<SECOND&&this.quiet(future))future+=HOP
-   const gap=this.silence+(future-this.read-HOP)
-   const target=(marked?this.pause:this.pause*.79)*SECOND
-   // If the silence has no known end yet, defer until we detect the next
-   // sound. This also avoids a trailing pause when the answer ends.
-   if(future+HOP>this.write&&gap<target)return
-   this.gapDone=true
-   if(marked)this.marks.shift()
-   this.hold=Math.min(Math.round(.78*SECOND),Math.max(0,Math.round((target-gap)/HOP)*HOP))
-   if(this.hold>0){
-     for(let j=0;j<OVERLAP;j++){
-       this.block[HOP-OVERLAP+j]*=1-ramp[j]
-       this.tail[j]=0
-     }
-     this.tailEnergy=0
-   }
- }
+  private alignWaveform(position: number) {
+    if (!this.initialized || this.speechRate === 1 || this.tailEnergy < 0.00012) return position;
+    let bestOffset = 0,
+      quality = -2;
+    for (let offset = -SEARCH_RADIUS; offset <= SEARCH_RADIUS; offset += 6) {
+      const score = this.score(position + offset, offset);
+      if (score > quality) {
+        quality = score;
+        bestOffset = offset;
+      }
+    }
+    const coarse = bestOffset;
+    for (
+      let offset = Math.max(-SEARCH_RADIUS, coarse - 5);
+      offset <= Math.min(SEARCH_RADIUS, coarse + 5);
+      offset++
+    ) {
+      const score = this.score(position + offset, offset);
+      if (score > quality) {
+        quality = score;
+        bestOffset = offset;
+      }
+    }
+    return position + bestOffset;
+  }
 
- private render(){
-   const quiet=this.quiet(this.read)
-   if(quiet)this.silence+=HOP
-   else{
-     if(this.gapDone||this.silence>.45*SECOND)this.talked=0
-     this.gapDone=false
-     this.silence=0
-     this.talked+=HOP
-   }
-   // Catch up across sustained silence, never by dropping spoken frames.
-   if(this.silence>=Math.max(.7,this.pause)*SECOND){
-     for(let n=0;n<16&&this.write-this.read>=GUARD+HOP&&this.quiet(this.read+HOP);n++)this.read+=HOP
-   }
-   const pos=this.align(this.read)
-   let energy=0
-   for(let j=0;j<HOP;j++){
-     const sample=this.ring[(pos+j)&MASK]
-     this.block[j]=j<OVERLAP&&this.initialized?this.tail[j]*(1-ramp[j])+sample*ramp[j]:sample
-     if(j<OVERLAP){
-       const y=this.tail[j]=this.ring[(pos+HOP+j)&MASK]
-       if(j%4===0)energy+=y*y
-     }
-   }
-   this.tailEnergy=energy
-   this.initialized=true
-   if(quiet)this.stretchBreak()
-   // During long monologues taper back to the original rate before the
-   // bounded queue fills. Quiet gaps advance in real time, with an explicit
-   // pause only if the sentence break was too short.
-   const fraction=Math.min(1,Math.max(0,(this.buffered-5.5)/2.5))
-   const speed=quiet?1:this.rate+(1-this.rate)*fraction
-   this.read+=Math.round(HOP*speed)
-   this.at=0
- }
+  private extendPause() {
+    if (
+      !this.pauseSeconds ||
+      this.pauseApplied ||
+      this.speechSamples < 0.55 * SAMPLE_RATE ||
+      this.buffered > 6.5
+    )
+      return;
+    const gapStart = this.readPosition - this.quietSamples + HOP_SIZE;
+    while (
+      this.sentenceEndings[0] !== undefined &&
+      gapStart - this.sentenceEndings[0] > 1.45 * SAMPLE_RATE
+    )
+      this.sentenceEndings.shift();
+    const marked =
+      this.sentenceEndings[0] !== undefined &&
+      gapStart - this.sentenceEndings[0] >= -0.08 * SAMPLE_RATE;
+    const threshold = marked ? 0.12 : 0.29;
+    if (this.quietSamples < threshold * SAMPLE_RATE) return;
 
- process(input:Float32Array|undefined,out:Float32Array){
-   for(let n=0;n<out.length;n++)this.ring[(this.write++)&MASK]=input?.[n]||0
-   let i=0
-   while(i<out.length){
-     if(this.at===HOP){
-       if(this.hold>0){
-         const size=Math.min(out.length-i,this.hold)
-         out.fill(0,i,i+size);i+=size;this.hold-=size
-         continue
-       }
-       if(this.write-this.read<GUARD){out.fill(0,i);break}
-       this.render()
-     }
-     const size=Math.min(out.length-i,HOP-this.at)
-     for(let j=0;j<size;j++)out[i++]=this.block[this.at++]
-   }
- }
+    let future = this.readPosition + HOP_SIZE;
+    while (
+      future + HOP_SIZE <= this.writePosition &&
+      future - this.readPosition < SAMPLE_RATE &&
+      this.isQuiet(future)
+    )
+      future += HOP_SIZE;
+    const gapLength = this.quietSamples + (future - this.readPosition - HOP_SIZE);
+    const target = (marked ? this.pauseSeconds : this.pauseSeconds * 0.79) * SAMPLE_RATE;
+
+    if (future + HOP_SIZE > this.writePosition && gapLength < target) return;
+    this.pauseApplied = true;
+    if (marked) this.sentenceEndings.shift();
+    this.pauseSamples = Math.min(
+      Math.round(0.78 * SAMPLE_RATE),
+      Math.max(0, Math.round((target - gapLength) / HOP_SIZE) * HOP_SIZE),
+    );
+    if (this.pauseSamples > 0) {
+      for (let index = 0; index < OVERLAP_SIZE; index++) {
+        const fadeIndex = HOP_SIZE - OVERLAP_SIZE + index;
+        this.block[fadeIndex] = (this.block[fadeIndex] ?? 0) * (1 - (ramp[index] ?? 0));
+        this.tail[index] = 0;
+      }
+      this.tailEnergy = 0;
+    }
+  }
+
+  private renderBlock() {
+    const silent = this.isQuiet(this.readPosition);
+    if (silent) this.quietSamples += HOP_SIZE;
+    else {
+      if (this.pauseApplied || this.quietSamples > 0.45 * SAMPLE_RATE) this.speechSamples = 0;
+      this.pauseApplied = false;
+      this.quietSamples = 0;
+      this.speechSamples += HOP_SIZE;
+    }
+
+    if (this.quietSamples >= Math.max(0.7, this.pauseSeconds) * SAMPLE_RATE) {
+      for (
+        let skipped = 0;
+        skipped < 16 &&
+        this.writePosition - this.readPosition >= LOOKAHEAD + HOP_SIZE &&
+        this.isQuiet(this.readPosition + HOP_SIZE);
+        skipped++
+      )
+        this.readPosition += HOP_SIZE;
+    }
+    const position = this.alignWaveform(this.readPosition);
+    let energy = 0;
+    for (let index = 0; index < HOP_SIZE; index++) {
+      const sample = this.samples[(position + index) & BUFFER_MASK] ?? 0;
+      const blend = index < OVERLAP_SIZE && this.initialized ? (ramp[index] ?? 0) : 1;
+      this.block[index] =
+        blend === 1 ? sample : (this.tail[index] ?? 0) * (1 - blend) + sample * blend;
+      if (index < OVERLAP_SIZE) {
+        const next = this.samples[(position + HOP_SIZE + index) & BUFFER_MASK] ?? 0;
+        this.tail[index] = next;
+        if (index % 4 === 0) energy += next * next;
+      }
+    }
+    this.tailEnergy = energy;
+    this.initialized = true;
+    if (silent) this.extendPause();
+
+    const fraction = Math.min(1, Math.max(0, (this.buffered - 5.5) / 2.5));
+    const speed = silent ? 1 : this.speechRate + (1 - this.speechRate) * fraction;
+    this.readPosition += Math.round(HOP_SIZE * speed);
+    this.blockIndex = 0;
+  }
+
+  process(input: Float32Array | undefined, output: Float32Array) {
+    for (let index = 0; index < output.length; index++)
+      this.samples[this.writePosition++ & BUFFER_MASK] = input?.[index] || 0;
+    let cursor = 0;
+    while (cursor < output.length) {
+      if (this.blockIndex === HOP_SIZE) {
+        if (this.pauseSamples > 0) {
+          const size = Math.min(output.length - cursor, this.pauseSamples);
+          output.fill(0, cursor, cursor + size);
+          cursor += size;
+          this.pauseSamples -= size;
+          continue;
+        }
+        if (this.writePosition - this.readPosition < LOOKAHEAD) {
+          output.fill(0, cursor);
+          break;
+        }
+        this.renderBlock();
+      }
+      const size = Math.min(output.length - cursor, HOP_SIZE - this.blockIndex);
+      for (let index = 0; index < size; index++)
+        output[cursor++] = this.block[this.blockIndex++] ?? 0;
+    }
+  }
 }

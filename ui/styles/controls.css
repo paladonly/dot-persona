@@ -1,0 +1,355 @@
+.primary,
+.secondary,
+.danger,
+.plainred {
+  height: 40px;
+  padding: 0 15px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.primary {
+  color: white;
+  background: linear-gradient(180deg, #168bfa, #0070d5);
+  border: 1px solid #006dc9;
+  box-shadow:
+    inset 0 1px 0 #ffffff35,
+    0 3px 7px #006bce35;
+  font-weight: 630;
+}
+.primary:not(:disabled):hover {
+  background: #0062ad;
+}
+.secondary {
+  background: #ffffff96;
+  border: var(--edge);
+  box-shadow: var(--shadow);
+}
+.secondary:not(:disabled):hover {
+  background: var(--soft);
+  border-color: #a0cefb;
+}
+.secondary.soft,
+.chosen,
+.secondary.soft:not(:disabled):hover,
+.profiles .chosen:hover {
+  color: var(--accent);
+  background: var(--active);
+  border-color: transparent;
+}
+.secondary.soft:not(:disabled):hover {
+  background: #cae8ff;
+}
+.danger,
+.alert {
+  color: var(--red);
+  background: #fff0ef;
+}
+.plainred {
+  color: var(--red);
+}
+.danger:not(:disabled):hover,
+.plainred:not(:disabled):hover {
+  background: #fce0e1;
+}
+.link,
+.inlineLink {
+  display: inline-flex;
+  color: var(--accent);
+  font-size: 12px;
+  gap: 4px;
+  padding: 3px 1px;
+}
+.link svg,
+.inlineLink svg {
+  width: 14px;
+  height: 14px;
+}
+.link:not(:disabled):hover,
+.inlineLink:not(:disabled):hover {
+  background: none;
+  color: #005294;
+  text-decoration: underline;
+}
+.square {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.tiny {
+  height: 22px;
+  width: 22px;
+  color: var(--muted);
+  border-radius: 5px;
+}
+.tiny svg {
+  width: 14px;
+  height: 14px;
+}
+.rule {
+  height: 1px;
+  background: var(--line);
+}
+.field,
+.range,
+.toggle,
+.check {
+  font-size: 13px;
+  font-weight: 600;
+}
+.field,
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.range {
+  font-size: 12px;
+}
+.range b {
+  font-size: 12px;
+  color: var(--accent);
+}
+input[type="range"] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  margin: 1px 0;
+  cursor: pointer;
+  background:
+    linear-gradient(to right, #0885ef var(--progress), #6498c73b var(--progress)) center / 100% 5px
+    no-repeat;
+  height: 16px;
+  border: 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  box-shadow: 0 1px 4px #30296533;
+  border: 2px solid #fff;
+  background: #0077df;
+  width: 15px;
+  height: 15px;
+  border-radius: 20px;
+}
+.field input,
+.field textarea,
+.keyline input,
+select {
+  width: 100%;
+  min-height: 39px;
+  border: 1px solid var(--border);
+  background: #ffffff8c;
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 490;
+  user-select: text;
+}
+.field textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+.check input {
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  cursor: pointer;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #8e96a7;
+}
+select {
+  cursor: pointer;
+}
+.field input:focus,
+.field textarea:focus,
+.keyline input:focus,
+select:focus {
+  outline: 2px solid #afd9ff85;
+  border-color: #2787dc;
+}
+select option {
+  background: #f5fbff;
+}
+.toggle {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  cursor: pointer;
+}
+.toggle-copy span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 460;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+.toggle strong {
+  font-weight: 655;
+}
+.switch {
+  width: 36px;
+  height: 21px;
+  padding: 3px;
+  flex: none;
+  background: #b3bace;
+  border-radius: 20px;
+  justify-content: flex-start;
+}
+.switch:not(:disabled):hover {
+  background: #a0a9c5;
+}
+.switch[data-checked] {
+  background: var(--accent);
+}
+.switch[data-checked]:not(:disabled):hover {
+  background: #005ba8;
+}
+.switch-thumb {
+  width: 15px;
+  height: 15px;
+  display: block;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #34425835;
+  transition: transform 0.15s ease-out;
+}
+.switch-thumb[data-checked] {
+  transform: translateX(15px);
+}
+.toggle:has(.switch:disabled) {
+  cursor: default;
+}
+.tooltip {
+  padding: 6px 10px;
+  max-width: min(246px, 88vw);
+  border-radius: 8px;
+  background: #1b2234;
+  color: #fff;
+  box-shadow: 0 3px 12px #11142838;
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    opacity 0.13s,
+    transform 0.13s;
+  transform-origin: var(--transform-origin);
+}
+.tooltip[data-starting-style],
+.tooltip[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.check {
+  align-items: flex-start;
+  font-weight: 530;
+  cursor: pointer;
+  line-height: 1.55;
+}
+.check input:disabled {
+  cursor: default;
+}
+.notice,
+.alert {
+  padding: 13px;
+  font-size: 12px;
+  font-weight: 540;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.notice {
+  color: #505e80;
+  background: #f3f5fa;
+  align-items: flex-start;
+}
+.notice svg {
+  width: 17px;
+  height: 17px;
+}
+.alert {
+  justify-content: space-between;
+}
+.chat .alert {
+  margin: 12px 15px 0;
+}
+dialog {
+  background: #f6fbffed;
+  backdrop-filter: var(--frost);
+  border: var(--edge);
+  border-radius: 21px;
+  padding: 0;
+  width: min(486px, 90vw);
+  max-height: 90vh;
+  color: var(--text);
+  box-shadow: 0 20px 70px #17133129;
+}
+dialog::backdrop {
+  background: #123a5b42;
+  backdrop-filter: blur(6px);
+}
+.dialogbody {
+  padding: 24px;
+  gap: 19px;
+}
+.dialogbody h2 {
+  overflow-wrap: anywhere;
+}
+.toast,
+.return {
+  position: fixed;
+  z-index: 10;
+  bottom: 22px;
+  border-radius: 12px;
+  padding: 13px 16px;
+  box-shadow: 0 5px 22px #20263626;
+  background: #222839;
+  color: white;
+  font-size: 13px;
+  font-weight: 580;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toast {
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 560px;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.toast.error {
+  background: #862b39;
+}
+.toast svg,
+.return svg {
+  width: 17px;
+  height: 17px;
+}
+.toast button {
+  color: inherit;
+}
+.toast button:hover {
+  background: #ffffff24;
+}
+.return {
+  right: 25px;
+  background: var(--accent);
+}
+.return:not(:disabled):hover {
+  background: #005ba8;
+}
+dialog:open {
+  animation: appear 0.14s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

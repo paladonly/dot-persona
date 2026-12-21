@@ -1,70 +1,105 @@
-import {SpeechPacer,SpeechSettings} from './speech'
+import { SpeechPacer, type SpeechSettings } from './speech';
 
-declare class AudioWorkletProcessor { port: MessagePort; }
-declare function registerProcessor(name:string,klass:any):void;
-// 32 ms, 48 kHz mono. Stream type 1 is the meeting and 2 is the local microphone.
+declare class AudioWorkletProcessor {
+  readonly port: MessagePort;
+}
+declare function registerProcessor<Options>(
+  name: string,
+  processor: new (options: Options) => AudioWorkletProcessor,
+): void;
+
+const FRAME_SIZE = 1536;
+const QUEUE_LIMIT = 8;
+type AudioBus = Float32Array[][];
+
 class Probe extends AudioWorkletProcessor {
- buffer=new Float32Array(1536); at=0;
- process(input:Float32Array[][]){
-   const tracks=input[0];if(!tracks?.[0])return true
-   for(let i=0;i<tracks[0].length;i++){
-     this.buffer[this.at++]=tracks.length>1?(tracks[0][i]+tracks[1][i])*.5:tracks[0][i]
-     if(this.at===1536){
-       let pcm=new Int16Array(1536);let v=0
-       for(let j=0;j<1536;j++){let x=Math.max(-1,Math.min(1,this.buffer[j]));pcm[j]=x*32767;v+=x*x}
-       this.port.postMessage({pcm:pcm.buffer,level:Math.min(1,Math.sqrt(v/1536)*7)},[pcm.buffer])
-       this.at=0
-     }
-   }
-   return true
- }
-}
-class ToLive extends AudioWorkletProcessor {
- queue:Float32Array[]=[];offset=0
- constructor(){
-  super()
-  this.port.onmessage=e=>{
-   if(!e.data){this.queue=[];this.offset=0;return}
-   const x=new Int16Array(e.data);let data=new Float32Array(x.length)
-   for(let i=0;i<x.length;i++)data[i]=x[i]/32768
-   this.queue.push(data)
-   if(this.queue.length>8){this.queue.shift();this.offset=0}
-  }
- }
- process(_:unknown,out:Float32Array[][]){
-    const channel=out[0][0]
-    for(let i=0;i<channel.length;i++){
-      const segment=this.queue[0]
-      if(!segment)break
-      channel[i]=segment[this.offset++]
-      if(this.offset>=segment.length){this.offset=0;this.queue.shift()}
-    }
-    for(let i=1;i<out[0].length;i++)out[0][i].set(channel)
-    return true
- }
-}
-registerProcessor('probe',Probe)
-registerProcessor('outgoing',ToLive)
+  private samples = new Int16Array(FRAME_SIZE);
+  private cursor = 0;
+  private energy = 0;
 
-class Earpiece extends AudioWorkletProcessor{
- private voice:SpeechPacer
- private gated=false
- constructor(opts:{processorOptions:SpeechSettings}){
-   super()
-   this.voice=new SpeechPacer(opts.processorOptions)
-   this.port.onmessage=({data})=>{
-      if(data==='sentence')this.voice.sentence()
-      if(data==='interrupt'&&!this.gated&&this.voice.buffered>.15)this.voice.reset()
-      if(typeof data==='boolean'){
-          this.gated=data
-          this.voice.reset()
-      }
-   }
- }
- process(input:Float32Array[][],output:Float32Array[][]){
-    if(!this.gated)this.voice.process(input[0]?.[0],output[0][0])
-    return true
- }
+  process(inputs: AudioBus) {
+    const left = inputs[0]?.[0];
+    const right = inputs[0]?.[1];
+    if (!left) return true;
+    for (let index = 0; index < left.length; index++) {
+      const sample = left[index] ?? 0;
+      const mono = right ? (sample + (right[index] ?? 0)) / 2 : sample;
+      const value = Math.max(-1, Math.min(1, mono));
+      this.samples[this.cursor++] = value * 32767;
+      this.energy += value * value;
+      if (this.cursor === FRAME_SIZE) this.publish();
+    }
+    return true;
+  }
+  private publish() {
+    const pcm = this.samples.buffer;
+    const level = Math.min(1, Math.sqrt(this.energy / FRAME_SIZE) * 7);
+    this.port.postMessage({ pcm, level }, [pcm]);
+    this.samples = new Int16Array(FRAME_SIZE);
+    this.cursor = 0;
+    this.energy = 0;
+  }
 }
-registerProcessor('earpiece',Earpiece)
-export {}
+
+class OutgoingStream extends AudioWorkletProcessor {
+  private queue: Int16Array[] = [];
+  private offset = 0;
+  constructor() {
+    super();
+    this.port.onmessage = ({ data }: MessageEvent<ArrayBuffer | null>) => {
+      if (!data) {
+        this.queue.length = 0;
+        this.offset = 0;
+        return;
+      }
+      if (!data.byteLength || data.byteLength % Int16Array.BYTES_PER_ELEMENT) return;
+      this.queue.push(new Int16Array(data));
+      if (this.queue.length > QUEUE_LIMIT) {
+        this.queue.shift();
+        this.offset = 0;
+      }
+    };
+  }
+  process(_inputs: AudioBus, outputs: AudioBus) {
+    const channels = outputs[0];
+    const mono = channels?.[0];
+    if (!mono || !channels) return true;
+    for (let index = 0; index < mono.length; index++) {
+      const frame = this.queue[0];
+      if (!frame) break;
+      mono[index] = (frame[this.offset++] ?? 0) / 32768;
+      if (this.offset >= frame.length) {
+        this.offset = 0;
+        this.queue.shift();
+      }
+    }
+    for (let index = 1; index < channels.length; index++) channels[index]?.set(mono);
+    return true;
+  }
+}
+
+class Earpiece extends AudioWorkletProcessor {
+  private readonly voice: SpeechPacer;
+  private muted = false;
+  constructor({ processorOptions }: { processorOptions: SpeechSettings }) {
+    super();
+    this.voice = new SpeechPacer(processorOptions);
+    this.port.onmessage = ({ data }: MessageEvent<boolean | 'sentence' | 'interrupt'>) => {
+      if (data === 'sentence') this.voice.sentence();
+      if (data === 'interrupt' && !this.muted && this.voice.buffered > 0.15) this.voice.reset();
+      if (typeof data === 'boolean') {
+        this.muted = data;
+        this.voice.reset();
+      }
+    };
+  }
+  process(inputs: AudioBus, outputs: AudioBus) {
+    const channel = outputs[0]?.[0];
+    if (!this.muted && channel) this.voice.process(inputs[0]?.[0], channel);
+    return true;
+  }
+}
+
+registerProcessor('probe', Probe);
+registerProcessor('outgoing', OutgoingStream);
+registerProcessor('earpiece', Earpiece);

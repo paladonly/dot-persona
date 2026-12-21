@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data: blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Dot Persona · Вопросы для Live</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" aria-hidden="true"><path d="M9 18v4m5.5-9v14M20 8v24m5.5-18v12M31 17v6"/></svg>Dot Persona<small>Проверка GPT-Live</small></div>
+<label class="picker">Сценарий <select id="track" aria-label="Сценарий">
+<option value="python">Python · Пульс</option>
+<option value="1c">1С · Вектор</option>
+<option value="open">Продукт · Волна</option>
+</select></label>
+</header>
+<h1>Вопросы для Live</h1>
+<p class="intro">В Dot Persona подключите эту вкладку со звуком. Дождитесь статуса «Слушаю» и нажмите на вопрос. Перед следующей репликой дайте ассистенту закончить ответ.</p>
+<nav class="tags" aria-label="Прогон">
+<button data-run="S0" aria-pressed="true">S0 · Связь</button>
+<button data-run="A" aria-pressed="false">A · Без памяти</button>
+<button data-run="B" aria-pressed="false">B · С памятью</button>
+<button data-run="X" aria-pressed="false">Дополнительно</button>
+</nav>
+<div class="note"><b id="setting"></b> Здесь вы выбираете только метку замеров. Профиль, память и таймер задайте в приложении.</div>
+<div class="grid">
+<section>
+<div class="panel">
+<div class="top"><h2 id="series">Проверка связи</h2><span id="progress"></span></div>
+<div id="questions"></div>
+<div class="tip">
+<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-9v2"/></svg><span id="hint"></span></div>
+</div>
+<p class="tip">Вкладка воспроизводит синтезированные вопросы. У неё нет доступа к API, микрофону и ответам ассистента. Скачайте отметки до обновления или закрытия страницы.</p>
+</section>
+<aside>
+<section class="panel">
+<div class="row"><h2 id="active">Ручной замер</h2><button id="stop" disabled><span class="stopdot"></span>Стоп</button></div>
+<div id="status" role="status">Выберите вопрос слева</div>
+<div class="track"><div id="fill"></div></div>
+<button class="stamp" id="voice" disabled><span class="right"><kbd>1</kbd>Полезный голос</span><output>—</output></button>
+<button class="stamp" id="text" disabled><span class="right"><kbd>2</kbd>Первый текст</span><output>—</output></button>
+<button class="stamp" id="zero" hidden disabled><span class="right"><kbd>0</kbd>Тишина 5 секунд</span><output>—</output></button>
+<div class="between"><span>От конца вопроса, мс</span><button id="undo" disabled>Снять отметки</button></div>
+<p class="muted" style="margin-top:8px">Держите фокус на вкладке. Нажмите 1, когда услышите первое полезное слово, и 2, когда увидите текст подсказки. Время включает вашу реакцию.</p>
+</section>
+<section class="panel">
+<div class="row"><h2>Все прогоны</h2><small id="count"></small></div>
+<div id="journal"></div>
+<button id="save" class="primary" disabled>Скачать JSON</button>
+</section>
+<div id="notice">«Стоп» прерывает только вопрос. Для завершения сеанса нажмите <b>«Стоп» в Dot Persona</b>.</div>
+</aside>
+</div>
+</main>
+<script type="application/json" id="clips">__CLIPS__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "1c": {
+    "banks/1c/question_bank.json": "6bd8673942464e3c03b3e6b994f7074b2d59cfaaf1b59f27ca03ff80e4a606f3",
+    "banks/1c/bank_cases.json": "78fa65e0f168d1b476ac96d9059b592fc12b4da25a799803734cb3ead5dc31eb",
+    "benchmarks/rag-1c/1c/metrics.json": "8d94bec24e6923531813e8627f89e081910ad54c1d8ca596813d18c0a176c651"
+  },
+  "python": {
+    "banks/python/question_bank.json": "b1c7c532c631266eec7d8a1236fa8f59e6a4f296e8dc6b958ba5a7ac2ff81209",
+    "banks/python/bank_cases.json": "1fd0535c9e25fec766286f6f3c2831696aaee9b00fa5a8ce9a352650c636fd47",
+    "benchmarks/rag-python/python/metrics.json": "6c9ea0843e4697acccec80fed86b89731dc9766715942354143d47fa8c0fcd91"
+  }
+}

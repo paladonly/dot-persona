@@ -1,0 +1,323 @@
+.callgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(284px, 25.9vw, 355px);
+  gap: 20px;
+  min-height: 0;
+  flex: 1;
+}
+.chat {
+  padding: 0;
+  overflow: hidden;
+}
+.chathead {
+  flex-shrink: 0;
+  color: var(--muted);
+  height: 60px;
+  padding: 0 22px;
+  gap: 6px;
+  border-bottom: 1px solid #3e66871a;
+  font-size: 12px;
+  font-weight: 550;
+}
+.chip {
+  display: inline-flex;
+  height: 26px;
+  padding: 0 10px;
+  background: #f2f4f8;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 670;
+  color: #5e697c;
+}
+.chip .dot {
+  background: #9da6b6;
+  width: 6px;
+  height: 6px;
+}
+.chip.listening,
+.chip.ready {
+  color: #05664b;
+  background: #bcf4de85;
+}
+.chip.listening .dot,
+.chip.ready .dot {
+  background: #27af80;
+}
+.chip.paused,
+.chip.pairing,
+.chip.connecting {
+  background: #fff5da;
+  color: #95600e;
+}
+.chip.paused .dot,
+.chip.pairing .dot,
+.chip.connecting .dot {
+  background: #e9a932;
+}
+.idle {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: safe center;
+  text-align: center;
+  flex-direction: column;
+  padding: 32px 22px;
+  gap: 14px;
+  overflow: auto;
+}
+.idle h2 {
+  font-size: clamp(22px, 2.1vw, 30px);
+  letter-spacing: -0.9px;
+}
+.idle p {
+  max-width: 370px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.call .idle {
+  gap: 12px;
+  padding: 16px 23px 42px;
+  isolation: isolate;
+}
+.signal {
+  width: 100%;
+  height: clamp(108px, 20vh, 188px);
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 55px;
+}
+.signal:before,
+.signal:after {
+  content: "";
+  position: absolute;
+  inset: -25% -22px;
+  z-index: -1;
+}
+.signal:before {
+  background:
+    radial-gradient(ellipse at 42% 51%, #7abbff57, transparent 58%),
+    radial-gradient(ellipse at 69% 50%, #9afaff66, transparent 45%);
+}
+.signal:after {
+  background: radial-gradient(circle, #478dd757 0.86px, transparent 1px) center / 14px 14px;
+  mask-image: radial-gradient(ellipse, #0008, transparent 72%);
+}
+.wave {
+  display: block;
+  width: min(560px, 100%);
+  height: 100%;
+  position: absolute;
+}
+.ribbon {
+  transform-origin: center;
+  transition: transform 90ms linear;
+}
+.launch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 13px 0 1px;
+}
+.launch button {
+  height: 43px;
+  padding: 0 17px;
+}
+.idle .link {
+  color: var(--muted);
+  font-weight: 520;
+}
+.rail,
+.scroll {
+  overflow: auto;
+  padding-right: 2px;
+  margin-right: -2px;
+  align-items: stretch;
+}
+.rail {
+  gap: 12px;
+}
+.rail > .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px 18px;
+  flex-shrink: 0;
+}
+.switcher {
+  background: #5894c321;
+  border-radius: 11px;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 42px;
+}
+.switcher button {
+  color: var(--muted);
+  font-size: 13px;
+  gap: 7px;
+  border-radius: 8px;
+}
+.capture-choice button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.providers button {
+  padding: 0 6px;
+}
+.channel > svg {
+  color: var(--lit);
+  margin-top: 1px;
+}
+.switcher button svg {
+  width: 16px;
+  height: 16px;
+}
+.switcher .selected,
+.switcher .selected:not(:disabled):hover {
+  background: #ffffffdc;
+  color: var(--accent);
+  box-shadow: 0 1px 4px #165b9e21;
+}
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.channel {
+  --lit: #338ebb;
+  gap: 10px;
+  font-size: 12px;
+}
+.channel .dim {
+  max-width: 55%;
+  font-size: 11.5px;
+}
+.channel.ch1 {
+  --lit: #28a180;
+}
+.channel.ch2 {
+  --lit: #0078e5;
+}
+.bar {
+  --divisions: 26;
+  --space: 3px;
+  --track: #4885b52c;
+  appearance: none;
+  border: 0;
+  margin-top: 5px;
+  height: 6px;
+  display: block;
+  width: 100%;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--space)), transparent 0);
+  mask-size: calc(100% / var(--divisions)) 100%;
+}
+.bar::-webkit-meter-inner-element {
+  display: block;
+  height: 100%;
+}
+.bar::-webkit-meter-bar {
+  height: 100%;
+  border: 0;
+  background: var(--track);
+  border-radius: 3px;
+}
+.bar::-webkit-meter-optimum-value {
+  background: var(--lit);
+  transition: width 80ms linear;
+}
+
+.memory > button {
+  color: var(--text);
+  justify-content: space-between;
+  text-align: left;
+}
+.rule + .range {
+  margin-top: -2px;
+}
+.rail .buttons {
+  gap: 6px;
+}
+.rail .buttons button {
+  padding: 0 7px;
+  font-size: 12px;
+  gap: 6px;
+}
+.rail h3 svg {
+  color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+.rail .channel > svg {
+  width: 17px;
+  height: 17px;
+}
+.rail .buttons button svg {
+  width: 14px;
+}
+.switcher.providers {
+  grid-template-columns: 1fr 0.74fr 1.22fr;
+}
+.capture-choice {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.capture-choice legend {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 0 0 6px;
+}
+.capture-choice .switcher {
+  grid-template-columns: 1fr 1fr;
+}
+.listen-keys {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.listen-keys kbd {
+  font-size: 11px;
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+.memory > button:not(:disabled):hover {
+  background: none;
+  color: var(--accent);
+}
+.rail h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rail .panel > p {
+  font-size: 12px;
+}
+.rail .memory p {
+  display: none;
+}
+.rail .memory .toggle-copy span {
+  font-size: 11.5px;
+  margin: 0;
+}
+.rail .panel:has(.providers) .connect {
+  width: 100%;
+}
+.rail .panel > .toggle {
+  gap: 9px;
+}
+.rail .channel b {
+  font-weight: 595;
+}
+.rail .bar {
+  height: 6px;
+}
