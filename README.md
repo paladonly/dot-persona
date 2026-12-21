@@ -1,4 +1,10 @@
-# Dot Persona · сравнение Codex Live и RAG
+# Dot Persona · запуск через Codex CLI
+
+**[Как запустить дома с ChatGPT Plus](START.md)** · [Скачать файл запуска для Windows x64](https://github.com/paladonly/dot-persona/releases/download/v0.12.0-cli/Dot-Persona-Start.zip)
+
+Если Dot Persona уже распакована, откройте **Dot Persona.exe**. Приложение само подключится к установленному Codex CLI. Для проверки входа откройте **Настройки → Codex Live → Проверить вход**.
+
+## Сравнение Codex Live и RAG
 
 Для разговора скачайте Windows ZIP из релиза и распакуйте в отдельную папку. Все три приложения используют OpenAI, голос через Codex CLI требует входа в ChatGPT и расходует лимиты аккаунта. Для просмотра справок и готовых текстовых сравнений подключение к моделям не нужно.
 
